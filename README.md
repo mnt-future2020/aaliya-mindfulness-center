@@ -53,6 +53,16 @@ npm run admin:create   # create an administrator, or reset one's password, from 
 
 A forgotten password is reset by email from `/admin/forgot`, or from a terminal that has the production `DATABASE_URL`: `npm run admin:create`.
 
+## Deploying on another Node.js host (for example Hostinger)
+
+The same repository builds there with `npm run build` and starts with `npm run start`. Set these environment variables in the host's panel:
+
+- `DATABASE_URL`, `APP_SECRET` and `ADMIN_SETUP_TOKEN`, as on Vercel. The database is Postgres; a host that only offers MySQL needs an outside Postgres (for example Neon).
+- `NEXT_PUBLIC_SITE_URL`, the site's full address (`https://example.com`). Outside Vercel nothing fills it in, and without it links in the sitemap and in emails point at `localhost`.
+- `BLOB_READ_WRITE_TOKEN`, from a Vercel Blob store. Without it uploaded pictures are written to `.data/uploads` inside the deployed folder, and a host that replaces that folder on each deployment loses them.
+
+**Older build servers.** Next.js normally builds with Turbopack, which is part of its native compiler, and that compiler needs glibc 2.30 on Linux. Where it cannot be loaded (Hostinger's build servers at the time of writing), `scripts/build.mjs` notices and builds with `next build --webpack` and the WebAssembly compiler instead. Next.js downloads the WebAssembly compiler from the npm registry by itself. Three things exist only for that road and must stay: `next.config.mjs` is plain JavaScript and not TypeScript (a host that wraps the config file cannot compile a TypeScript one without the native compiler), `postcss.config.mjs` runs Tailwind when webpack is the bundler, and `@vercel/blob` is listed in `serverExternalPackages`.
+
 ## Pages
 
 | Route | What it is |

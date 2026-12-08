@@ -1,6 +1,10 @@
-import type { NextConfig } from "next";
+// @ts-check
 
-const nextConfig: NextConfig = {
+// Plain JavaScript on purpose. A TypeScript config has to be compiled before it can be read,
+// and not every build server can run the compiler that does it (see scripts/build.mjs).
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
@@ -10,8 +14,8 @@ const nextConfig: NextConfig = {
     // pictures uploaded from the admin panel are kept in Vercel Blob storage
     remotePatterns: [{ protocol: "https", hostname: "**.public.blob.vercel-storage.com" }],
   },
-  // the Postgres driver and the image library run as they are, not bundled
-  serverExternalPackages: ["pg", "sharp", "nodemailer"],
+  // the Postgres driver, the image library, the mailer and the storage client run as they are, not bundled
+  serverExternalPackages: ["pg", "sharp", "nodemailer", "@vercel/blob"],
   // The Videos page became the Gallery (photos and videos). Old links and bookmarks still arrive.
   async redirects() {
     return [
@@ -35,6 +39,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Tailwind under Turbopack. Under webpack it runs through PostCSS instead: see postcss.config.mjs.
   turbopack: {
     rules: {
       "*.css": {
