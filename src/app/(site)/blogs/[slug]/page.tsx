@@ -68,43 +68,48 @@ export default async function BlogPostPage({ params }: PageProps<"/blogs/[slug]"
     <PageTransition>
       <article>
         {/* ---------------------------------------------------------------- header */}
-        <header className="relative bg-paper pt-32 lg:pt-40">
-          <div className="shell">
-            <Link
-              href="/blogs"
-              className="intro-fade tap group inline-flex items-center gap-3 text-[0.9rem] font-medium text-ink-soft transition-colors hover:text-emerald-700"
-            >
-              <ArrowLeft className="size-4 transition-transform duration-500 ease-out-expo group-hover:-translate-x-1.5" />
-              All articles
-            </Link>
+        <header className="relative border-b border-ink/10 bg-paper pb-10 pt-32 lg:pb-14 lg:pt-36">
+          <div className="shell grid items-center gap-x-10 gap-y-9 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <Link
+                href="/blogs"
+                className="intro-fade tap group inline-flex items-center gap-3 text-[0.9rem] font-medium text-ink-soft transition-colors hover:text-emerald-700"
+              >
+                <ArrowLeft className="size-4 transition-transform duration-500 ease-out-expo group-hover:-translate-x-1.5" />
+                All articles
+              </Link>
 
-            <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-12">
-              <div className="lg:col-span-9">
-                <p className="eyebrow intro-fade flex flex-wrap items-center gap-x-3 gap-y-2 text-emerald-700" style={delay(0.05)}>
-                  <span aria-hidden className="size-2.5 shape-leaf bg-emerald-600" />
-                  {post.category}
-                  <span className="text-ink-mute">{formatDate(post.date)}</span>
-                  <span className="text-ink-mute">{post.readMinutes} min read</span>
-                  {post.sample ? <SampleTag label="Sample article" /> : null}
-                </p>
-                <IntroHeading text={post.title} delay={0.12} stagger={0.045} className="display-lg mt-7 text-ink" />
-              </div>
+              <p className="eyebrow intro-fade mt-9 flex flex-wrap items-center gap-x-3 gap-y-2 text-emerald-700" style={delay(0.05)}>
+                <span aria-hidden className="size-2.5 shape-leaf bg-emerald-600" />
+                {post.category}
+                <span className="text-ink-mute">{formatDate(post.date)}</span>
+                <span className="text-ink-mute">{post.readMinutes} min read</span>
+                {post.sample ? <SampleTag label="Sample article" /> : null}
+              </p>
+              <IntroHeading text={post.title} delay={0.12} stagger={0.045} className="display-lg mt-7 text-ink" />
+              <p className="lede intro-fade mt-7 max-w-2xl text-ink-soft" style={delay(0.6)}>
+                {post.excerpt}
+              </p>
             </div>
-            <p className="lede intro-fade mt-8 max-w-2xl text-ink-soft" style={delay(0.6)}>
-              {post.excerpt}
-            </p>
-          </div>
 
-          <div className="shell mt-12 lg:mt-16">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-t-[2.5rem] bg-emerald-100 sm:aspect-[16/9] lg:aspect-[21/9] lg:rounded-t-[8rem]">
-              {/* a tall cover (a newspaper cutting, a poster) is shown whole here, not cut to the banner */}
-              <FramedPicture image={post.cover} frame={4 / 3} sizes="100vw" transition={`post-${post.slug}`} preload />
+            {/* The cover: a small frame beside the title on a wide screen, under it on a narrow one.
+                A tall cover (a newspaper cutting, a poster) is shown whole in it, not cut to the frame. */}
+            <div className="lg:col-span-4 lg:col-start-9">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] bg-emerald-100 sm:aspect-[16/9] lg:aspect-square lg:rounded-[2.25rem]">
+                <FramedPicture
+                  image={post.cover}
+                  frame={1}
+                  sizes="(min-width: 1024px) 30vw, 100vw"
+                  transition={`post-${post.slug}`}
+                  preload
+                />
+              </div>
             </div>
           </div>
         </header>
 
         {/* ---------------------------------------------------------------- body */}
-        <div className="shell grid gap-x-12 gap-y-10 py-16 lg:grid-cols-12 lg:py-24">
+        <div className="shell grid gap-x-12 gap-y-10 pb-16 pt-12 lg:grid-cols-12 lg:pb-24 lg:pt-16">
           <aside className="lg:col-span-3">
             <div className="flex flex-wrap items-center justify-between gap-6 border-b border-ink/12 pb-8 lg:sticky lg:top-32 lg:block lg:border-b-0 lg:pb-0">
               <div>

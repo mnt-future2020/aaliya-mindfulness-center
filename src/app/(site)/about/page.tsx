@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { getAbout, getReasons, getServices, getSite, getTherapist, getValues } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
+import { services as builtInServices } from "@/content/center";
 import { images } from "@/content/images";
 import { AboutHero, type Audience } from "@/components/about/about-hero";
 import { PracticeFacts, PracticeForms, type PracticeForm } from "@/components/about/practice-forms";
@@ -68,12 +69,18 @@ const audiences: Audience[] = [
 /**
  * Photographs for "The practice", keyed by service. Each kind of work shows its own
  * service photograph unless one is named here; `focus` keeps the subject in the wide frame.
+ *
+ * These stand in only while a service still has the picture it came with. Once a picture
+ * is chosen for the service in the admin panel, that picture is shown here too, centred.
  */
 const practicePhotos: Record<string, Partial<Pick<PracticeForm, "image" | "focus">>> = {
   "psychological-counseling": { image: images.counselingNotes },
   "mindfulness-wellness": { image: images.meditationStudio, focus: "50% 34%" },
   "educational-programs": { focus: "50% 46%" },
 };
+
+/** The picture each service came with, to tell whether an administrator has since chosen another. */
+const originalPictures = new Map(builtInServices.map((service) => [service.slug, service.image.src]));
 
 /**
  * Each value with a photograph of it at work and the places a visitor meets it.
@@ -131,7 +138,7 @@ export default async function AboutPage() {
     summary: service.summary,
     items: service.items,
     image: service.image,
-    ...practicePhotos[service.slug],
+    ...(originalPictures.get(service.slug) === service.image.src ? practicePhotos[service.slug] : {}),
   }));
 
   // A value appears in the line only once it has a photograph and its places.
