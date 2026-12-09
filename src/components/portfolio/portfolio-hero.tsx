@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { motion, useInView, useMotionValue, useSpring, useTransform, type MotionValue } from "motion/react";
 import type { PortfolioEntry } from "@/types/content";
 import { EASE_OUT } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
+import { FramedPicture } from "@/components/ui/framed-picture";
 import { ArrowUpRight } from "@/components/ui/icons";
 import { SampleTag } from "@/components/ui/sample-tag";
 
@@ -141,14 +141,8 @@ export function PortfolioHero({ entries, kinds, header, lede }: PortfolioHeroPro
                       className="group block rotate-(--tilt) rounded-[1.1rem] bg-white p-1.5 shadow-[0_22px_44px_-26px_rgb(5_58_37/0.55)] ring-1 ring-ink/5 transition-[rotate,translate,scale,box-shadow] duration-700 ease-out-expo motion-reduce:transition-none lg:translate-x-(--nudge) lg:rotate-(--fan) lg:data-[active=true]:-translate-y-9 lg:data-[active=true]:rotate-0 lg:data-[active=true]:scale-[1.07] lg:data-[active=true]:shadow-[0_44px_70px_-30px_rgb(5_58_37/0.6)]"
                     >
                       <span className="relative block aspect-[4/5] overflow-hidden rounded-[0.75rem] bg-emerald-100">
-                        <Image
-                          src={entry.cover.src}
-                          alt=""
-                          fill
-                          sizes="(min-width: 1024px) 16vw, 62vw"
-                          loading="eager"
-                          className="object-cover transition-transform duration-[1400ms] ease-out-expo lg:group-data-[active=true]:scale-[1.06]"
-                        />
+                        {/* the whole picture, whatever its shape: a portfolio picture is never cut to its frame */}
+                        <FramedPicture image={entry.cover} alt="" frame={4 / 5} sizes="(min-width: 1024px) 16vw, 62vw" loading="eager" whole />
                       </span>
                       <span className="block px-2 pb-1.5 pt-2.5">
                         {/* the next print covers the right of each one, so the label keeps to the left */}

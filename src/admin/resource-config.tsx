@@ -461,7 +461,6 @@ const portfolio: ResourceConfig = {
   columns: [
     { key: "title", label: "Entry", render: (row) => <TitleCell image={row.cover} title={row.title} detail={row.scope} sample={row.sample} /> },
     { key: "category", label: "Category", className: "hidden md:table-cell", render: (row) => muted(row.category) },
-    { key: "gallery", label: "Pictures", className: "hidden lg:table-cell", render: (row) => muted(`${row.gallery?.length ?? 0}`) },
   ],
   defaults: {
     title: "",
@@ -490,9 +489,8 @@ const portfolio: ResourceConfig = {
         { name: "highlights", label: "Programme areas", type: "lines", rows: 4, hint: "One per line. Shown as a list beside the description." },
       ],
     },
-    { title: "Picture gallery", description: "Shown on the entry's own page, in this order.", fields: [{ name: "gallery", label: "Pictures", type: "gallery" }] },
     { title: "Publishing", aside: true, fields: [statusField, sampleField] },
-    { title: "Featured picture", aside: true, fields: [{ name: "cover", label: "Cover", type: "image" }] },
+    { title: "Featured picture", description: "A picture of any shape. On the Portfolio pages it is shown whole: nothing is cropped.", aside: true, fields: [{ name: "cover", label: "Cover", type: "image" }] },
     {
       title: "Details",
       aside: true,

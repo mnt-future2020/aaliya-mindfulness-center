@@ -1,4 +1,4 @@
-import { ViewTransition } from "react";
+import { ViewTransition, type CSSProperties } from "react";
 import Image from "next/image";
 import type { ImageAsset } from "@/types/content";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,10 @@ type FramedPictureProps = {
   loading?: "eager" | "lazy";
   /** Grows a little while the pointer is over the link around it (the link carries `group`). */
   hover?: boolean;
-  /** Shows the picture whole or not, where the caller has judged it (see `isTallFor`). Otherwise judged here. */
+  /**
+   * Shows the picture whole or not, where the caller has judged it (see `isTallFor`). Otherwise judged here.
+   * `true` is for places where a picture must never be cut, whatever its shape (the portfolio).
+   */
   whole?: boolean;
 };
 
@@ -42,6 +45,10 @@ type FramedPictureProps = {
  * overflows is cropped. A picture much taller than the frame (a newspaper
  * cutting, a poster, a phone photograph) would lose its top and bottom that
  * way, so it is shown whole, standing on a soft, blurred copy of itself.
+ *
+ * Shown whole, the picture is as large as the frame lets it be at its own
+ * proportion: as tall as the frame if it is the narrower of the two, as wide
+ * as the frame if it is the wider.
  */
 export function FramedPicture({
   image,
@@ -65,8 +72,10 @@ export function FramedPicture({
       sizes={sizes}
       preload={preload}
       loading={loading}
+      // the space around it is a size container (below): 100cqw by 100cqh is the room there is
+      style={{ "--shape": (image.width / image.height).toFixed(4) } as CSSProperties}
       className={cn(
-        "h-full w-auto max-w-full rounded-[0.6rem] object-contain shadow-[0_18px_40px_-18px_rgb(5_58_37/0.55)]",
+        "h-auto w-[min(100cqw,calc(100cqh*var(--shape)))] max-w-none flex-none rounded-[0.6rem] shadow-[0_18px_40px_-18px_rgb(5_58_37/0.55)]",
         motion,
         hover && "group-hover:scale-[1.03]",
       )}
@@ -98,7 +107,9 @@ export function FramedPicture({
       {/* the ground: the same picture, small, enlarged and blurred, so the frame is filled in the picture's own colours */}
       <Image src={image.src} alt="" aria-hidden fill sizes="96px" className="scale-150 object-cover blur-3xl" />
       <span aria-hidden className="absolute inset-0 bg-emerald-950/15" />
-      <span className="absolute inset-0 flex items-center justify-center p-[4%]">{named}</span>
+      <span className="absolute inset-0 p-[4%]">
+        <span className="flex size-full items-center justify-center [container-type:size]">{named}</span>
+      </span>
     </>
   );
 }

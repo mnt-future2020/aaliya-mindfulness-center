@@ -1,59 +1,28 @@
 "use client";
 
-import { useState, ViewTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import type { ImageAsset, PortfolioEntry } from "@/types/content";
+import type { PortfolioEntry } from "@/types/content";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { ParallaxImage } from "@/components/motion/parallax";
 import { Reveal } from "@/components/motion/reveal";
 import { FilterChips } from "@/components/ui/filter-chips";
+import { FramedPicture } from "@/components/ui/framed-picture";
 import { ArrowUpRight } from "@/components/ui/icons";
 import { SampleTag } from "@/components/ui/sample-tag";
 
-// Each entry gets its own frame; the sequence repeats after four.
+// Each entry gets its own frame; the sequence repeats after two.
 // The ratio is the least height a frame takes. Beside the words on large screens it
 // grows to their height, so picture and words always start and end level.
+//
+// The frames are plain rectangles with soft corners. A portfolio picture is shown whole,
+// whatever its shape, and an arch, a leaf or a deep corner would cut into it.
 const FRAMES = [
-  {
-    ratio: "aspect-[4/3] sm:aspect-[16/9] lg:aspect-[4/3]",
-    shape: "rounded-[1.25rem] rounded-tr-[5rem] sm:rounded-tr-[10rem]",
-    phone: 4 / 3,
-  },
-  {
-    ratio: "aspect-square sm:aspect-[16/9] lg:aspect-[8/7]",
-    shape: "shape-arch sm:max-lg:rounded-t-[10rem]",
-    phone: 1,
-  },
-  {
-    ratio: "aspect-[4/3] sm:aspect-[16/9] lg:aspect-[4/3]",
-    shape: "rounded-[1.25rem] rounded-tl-[5rem] sm:rounded-tl-[10rem]",
-    phone: 4 / 3,
-  },
-  {
-    ratio: "aspect-square sm:aspect-[16/9] lg:aspect-[8/7]",
-    shape: "shape-leaf",
-    phone: 1,
-  },
+  { ratio: "aspect-[4/3] sm:aspect-[16/9] lg:aspect-[4/3]", phone: 4 / 3 },
+  { ratio: "aspect-square sm:aspect-[16/9] lg:aspect-[8/7]", phone: 1 },
 ];
-
-/**
- * The `sizes` hint for a cover. The picture is drawn 28% taller than its frame so it
- * can drift, then cut to fill it, so a wide photograph is drawn wider than the frame.
- * Frame shapes by screen: about 6:5 beside the words, nearer 5:6 on small laptops
- * where the words run longer, 16:9 on tablets, and the frame's own ratio on phones.
- */
-function coverSizes(photo: ImageAsset, phoneFrame: number) {
-  const wide = photo.width / photo.height;
-  const drawn = (frame: number) => Math.max(1, (wide * 1.28) / frame);
-  return [
-    `(min-width: 1280px) ${Math.ceil(46 * drawn(1.2))}vw`,
-    `(min-width: 1024px) ${Math.ceil(46 * drawn(0.85))}vw`,
-    `(min-width: 640px) ${Math.ceil(92 * drawn(16 / 9))}vw`,
-    `${Math.ceil(92 * drawn(phoneFrame))}vw`,
-  ].join(", ");
-}
+const FRAME_SHAPE = "rounded-[1.5rem] sm:rounded-[2rem]";
 
 type PortfolioGalleryProps = {
   entries: PortfolioEntry[];
@@ -106,18 +75,17 @@ export function PortfolioGallery({ entries, categories }: PortfolioGalleryProps)
                   >
                     {/* The picture. The empty block holds the frame's ratio open; the frame itself
                         stretches with the row, so it is never shorter than the words beside it. */}
-                    <div className={cn("relative overflow-hidden bg-emerald-100", frame.shape, flip && "lg:order-last")}>
+                    <div className={cn("relative overflow-hidden bg-emerald-100", FRAME_SHAPE, flip && "lg:order-last")}>
                       <div aria-hidden className={frame.ratio} />
-                      <div className="absolute inset-0">
-                        <ViewTransition name={`portfolio-${entry.slug}`} share="morph" default="none">
-                          <ParallaxImage
-                            image={entry.cover}
-                            sizes={coverSizes(entry.cover, frame.phone)}
-                            className="size-full"
-                            imageClassName="transition-transform duration-[1500ms] ease-out-expo group-hover:scale-[1.05]"
-                          />
-                        </ViewTransition>
-                      </div>
+                      {/* the whole picture, at its own shape: never cut to the frame */}
+                      <FramedPicture
+                        image={entry.cover}
+                        frame={frame.phone}
+                        sizes="(min-width: 1024px) 50vw, 92vw"
+                        transition={`portfolio-${entry.slug}`}
+                        hover
+                        whole
+                      />
                     </div>
 
                     {/* The words: what the work is at the head of the picture, what it covers and

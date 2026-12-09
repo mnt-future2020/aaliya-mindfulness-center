@@ -79,7 +79,7 @@ Uploaded pictures are kept in Cloudinary, so they do not live on the server and 
 | `/about` | The practice, therapist profile, philosophy, values, vision |
 | `/gallery` | Two sections. Photos: a wall of full rows filtered by album, with a full-screen viewer. Videos: featured video, topics, library, player. The old `/videos` address redirects here |
 | `/blogs`, `/blogs/[slug]` | Article list with search and filters; article page with related articles |
-| `/portfolio`, `/portfolio/[slug]` | Professional work, filterable; detail page with gallery |
+| `/portfolio`, `/portfolio/[slug]` | Professional work, filterable; detail page. Covers are shown whole, never cropped |
 | `/contact` | Contact details, appointment request form, map |
 | `/admin` | The admin panel (sign-in required) |
 
