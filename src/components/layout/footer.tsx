@@ -6,7 +6,7 @@ import { Parallax } from "@/components/motion/parallax";
 import { Reveal } from "@/components/motion/reveal";
 import { PhoneIcon, PinIcon } from "@/components/ui/icons";
 import { LogoLockup } from "@/components/ui/logo";
-import { SocialIcon } from "@/components/ui/social-icons";
+import { SocialIcon, socialColor } from "@/components/ui/social-icons";
 import { BackToTop } from "./back-to-top";
 
 async function currentYear() {
@@ -115,16 +115,6 @@ export async function Footer() {
                   </a>
                 </p>
               ) : null}
-              <p className="max-sm:hidden">
-                <a
-                  href={mapLinkUrl(site)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tap link-line pb-0.5 text-emerald-700"
-                >
-                  Get directions
-                </a>
-              </p>
             </address>
             {site.socials.length > 0 ? (
               <ul className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -136,7 +126,8 @@ export async function Footer() {
                       rel="noopener noreferrer"
                       aria-label={social.label}
                       title={social.label}
-                      className="grid size-11 place-items-center rounded-full border border-emerald-700/20 bg-white/70 text-emerald-800 transition-colors duration-300 hover:border-emerald-700/40 hover:bg-emerald-700 hover:text-white focus-visible:border-emerald-700/40 focus-visible:bg-emerald-700 focus-visible:text-white"
+                      style={{ background: socialColor(social.label) }}
+                      className="grid size-11 place-items-center rounded-full text-white shadow-[0_6px_16px_-8px_rgb(5_58_37/0.55)] transition-transform duration-300 ease-out-expo hover:-translate-y-0.5 hover:scale-[1.06] focus-visible:-translate-y-0.5 focus-visible:scale-[1.06]"
                     >
                       <SocialIcon name={social.label} className="size-[1.15rem]" />
                     </a>

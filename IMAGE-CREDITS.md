@@ -5,9 +5,9 @@ Photography in `public/images` was downloaded from Unsplash (search filtered to 
 | File | Source |
 | --- | --- |
 | meditation-studio.jpg | https://unsplash.com/photos/man-in-black-hoodie-sitting-on-black-background-NRv2W63ZA2M |
-| counseling-hands.jpg | https://unsplash.com/photos/woman-in-denim-jacket-sitting-F9DFuJoS9EU |
+| counseling-hands.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
 | meditation-forest.jpg | https://unsplash.com/photos/a-woman-meditates-outdoors-in-a-forest-setting-Kqtpf2H_Z4E |
-| lakeside.jpg | https://unsplash.com/photos/woman-in-black-dress-sitting-by-a-lake-9txmn0OqXfk |
+| lakeside.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
 | lotus.jpg | https://unsplash.com/photos/white-lotus-flower-on-water-BP-Q-Z0Ua9Y |
 | swan-lake.jpg | https://unsplash.com/photos/white-swan-on-water-during-daytime-ZEzHmf_PLiM |
 | misty-lake.jpg | https://unsplash.com/photos/calm-body-of-water-near-forest-LLc-bFnJJ1o |
@@ -27,26 +27,31 @@ Photography in `public/images` was downloaded from Unsplash (search filtered to 
 | notebook-light.jpg | https://unsplash.com/photos/a-cup-of-coffee-and-a-notebook-on-a-table-8CGOX7oSMbI |
 | facing-sea.jpg | https://unsplash.com/photos/woman-wearing-gray-long-sleeved-shirt-facing-the-sea-fk3XUcfTAvk |
 | meditation.jpg | https://unsplash.com/photos/woman-sitting-on-cliff-overlooking-mountains-during-daytime-Zf0-90SpDD0 |
-| workshop.jpg | https://unsplash.com/photos/a-group-of-people-in-a-room-with-a-projector-screen-1-aA2Fadydc |
-| training-room.jpg | https://unsplash.com/photos/adults-attending-workshop-in-sunlit-room-yCs7YTwEw2w |
-| auditorium.jpg | https://unsplash.com/photos/people-sitting-on-chair-inside-room-ID1yWa1Wpx0 |
-| microphone.jpg | https://unsplash.com/photos/silver-corded-microphone-in-shallow-focus-photography-LETdkk7wHQk |
-| study-writing.jpg | https://unsplash.com/photos/a-person-writing-on-a-piece-of-paper-with-a-pen-8eSrC43qdro |
-| team-meeting.jpg | https://unsplash.com/photos/people-in-office-meeting-05gac-Qn0k4 |
-| community-circle.jpg | https://unsplash.com/photos/circle-of-people-sitting-on-chair-on-grass-fiedl-1tAtO-9HYNM |
+| workshop.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
+| training-room.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
+| auditorium.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
+| microphone.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
+| study-writing.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
+| team-meeting.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
+| community-circle.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
 | grass-circle.jpg | https://unsplash.com/photos/group-of-people-sitting-on-green-grass-field-during-daytime-mbND4xtrlVY |
 | group-session.jpg | https://unsplash.com/photos/a-group-of-people-sitting-in-a-room-YlPCH249qHE |
-| parent-child.jpg | https://unsplash.com/photos/a-person-holding-the-hand-of-a-child-Up9rQ3pk9XQ |
+| parent-child.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
 | morning-window.jpg | https://unsplash.com/photos/white-wooden-framed-glass-window-XYf5sOX7p6Y |
 | books-window.jpg | https://unsplash.com/photos/books-beside-window-during-sunset-P6uqpNyXcI4 |
 | dim-window.jpg | https://unsplash.com/photos/sunlight-filters-through-sheer-curtains-in-a-dim-room-lMt6JX7xnWA |
 | counseling-notes.jpg | https://unsplash.com/photos/people-in-therapy-session-with-clipboard-qvbJkpIKotk |
-| trophy.jpg (cropped) | https://unsplash.com/photos/yellow-and-white-trophy-_XTY6lD8jgM |
-| studio-camera.jpg (green backdrop toned toward the site's emerald) | https://unsplash.com/photos/a-camera-on-a-stand-g4m3q3FFK8s |
+| trophy.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
+| studio-camera.jpg | The center's own photograph, supplied by the site owner on 2026-12-09 |
 | stones.jpg (spare) | https://unsplash.com/photos/stack-of-balanced-stones-by-a-lake-with-mountains-_Dbbr93ice0 |
 | leaf-dew.jpg (spare) | https://unsplash.com/photos/water-droplets-on-green-leaf-m2cNS2FXuOk |
 | window-plant.jpg (spare) | https://unsplash.com/photos/potted-pothos-plant-on-wooden-ledge-2eZDHoc7EN0 |
 | stones-sunrise.jpg (spare) | https://unsplash.com/photos/stack-of-stones-balanced-in-calm-water-at-sunrise-wre9kmQnu5c |
+| listening.jpg | https://unsplash.com/photos/a-woman-sitting-down-with-her-hand-on-her-shoulder-JFwTEwkbk18 |
+| session-notes.jpg | Replaced by the site owner on 2026-12-09; source not recorded here |
+| women-programme.jpg | Replaced by the site owner on 2026-12-09; source not recorded here |
+| library-reading.jpg | https://unsplash.com/photos/man-holding-and-reading-book-while-standing-inside-library-QKb25xDmxxA |
+| meditation-outdoors.jpg | https://unsplash.com/photos/man-meditating-on-tree-log-zzUYVxcK1p8 |
 
 The home hero's artwork is in `public/images/hero`. Three pieces come from images supplied by the center: the seated figure, `meditation-silhouette.webp` (from `female-doing-yoga-meditation-mandala-background.webp`, kept beside it and not used by the site), and the pink lotus on the water, `water-lotus.webp` (from an image sent with the brief; stray reflection marks under the flower were removed). The swan on the water, `swan.webp`, is made from a photograph sent with the brief: the bird was lifted from its background, recoloured to a cool white and smoothed to sit with the illustrations. The sources and licences of all three are not recorded here: they look like stock images, so confirm where they came from and whether they need attribution before launch.
 

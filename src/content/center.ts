@@ -190,7 +190,8 @@ export const achievements: string[] = [
  * are the brochure's; the labels are connecting copy written for the website.
  */
 export const recognition: Recognition[] = [
-  { title: achievements[0], label: "On stage", icon: "microphone", image: images.auditorium, focus: "50% 70%" },
+  // not the school-hall photograph: that one opens the About page ("Here for a school")
+  { title: achievements[0], label: "On stage", icon: "microphone", image: images.microphone },
   { title: achievements[1], label: "Recognised", icon: "trophy", image: images.trophy, focus: "50% 35%" },
   { title: achievements[2], label: "On television", icon: "television", image: images.studioCamera, focus: "60% 50%" },
   { title: achievements[3], label: "In print", icon: "book", image: images.studyWriting },

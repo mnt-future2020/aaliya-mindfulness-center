@@ -122,10 +122,18 @@ export async function getMindfulNotes(): Promise<MindfulNote[]> {
   return load(async () => (await queries.readBlock<MindfulNote[]>("mindful_notes")) ?? mindfulNotes, () => mindfulNotes);
 }
 
+/**
+ * The home page's five cards ("Who you will meet") always come from content/center.ts. The
+ * admin panel has no screen for them, so the copy saved with the rest of the therapist's
+ * details was frozen on the day the database was filled, pictures and sizes included.
+ */
 export async function getTherapist(): Promise<Therapist> {
   "use cache";
   cacheTag(TAGS.blocks);
-  return load(async () => (await queries.readBlock<Therapist>("therapist")) ?? therapist, () => therapist);
+  return load(async () => {
+    const saved = await queries.readBlock<Therapist>("therapist");
+    return saved ? { ...saved, recognition: therapist.recognition } : therapist;
+  }, () => therapist);
 }
 
 /* ------------------------------------------------------------------ collections */

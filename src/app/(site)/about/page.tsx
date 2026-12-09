@@ -89,12 +89,13 @@ const originalPictures = new Map(builtInServices.map((service) => [service.slug,
  */
 const valuesInPractice: Record<string, Pick<ValueInPractice, "image" | "focus" | "meets">> = {
   Compassion: {
-    image: images.supportHands,
+    image: images.listening,
+    focus: "42% 40%",
     meets: ["Confidential & Compassionate Care", "Grief & Emotional Support", "Family Counseling"],
   },
   Integrity: {
-    image: images.conversation,
-    focus: "44% 50%",
+    image: images.sessionNotes,
+    focus: "62% 40%",
     meets: [
       "Professional and Ethical Practice",
       "Evidence-Based Psychological Approaches",
@@ -102,17 +103,18 @@ const valuesInPractice: Record<string, Pick<ValueInPractice, "image" | "focus" |
     ],
   },
   Empowerment: {
-    image: images.groupSession,
-    focus: "32% 50%",
+    image: images.womenProgramme,
+    focus: "40% 45%",
     meets: ["Women Empowerment Initiatives", "Leadership & Emotional Intelligence Training", "Life Skills Development"],
   },
   Growth: {
-    image: images.journal,
+    image: images.libraryReading,
+    focus: "42% 45%",
     meets: ["Self-Awareness & Personal Growth Workshops", "Resilience Building Sessions", "Career Guidance Programs"],
   },
   Mindfulness: {
-    image: images.meditationForest,
-    focus: "50% 26%",
+    image: images.meditationOutdoors,
+    focus: "52% 40%",
     meets: [
       "Mindfulness-Based Stress Reduction",
       "Work-Life Balance Workshops",

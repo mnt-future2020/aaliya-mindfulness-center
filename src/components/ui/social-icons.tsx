@@ -5,7 +5,8 @@ import { LinkIcon } from "./icons";
  * The marks of the networks the center links to.
  *
  * Each is drawn as a solid shape in the current colour, so a link can be any
- * size and any colour and the mark follows. A network we have no mark for (a
+ * size and any colour and the mark follows; `socialColor` gives the network's
+ * own colour to set it on. A network we have no mark for (a
  * name typed in by hand in the panel) falls back to a plain link mark, so the
  * row never shows a gap.
  */
@@ -68,6 +69,25 @@ const MARKS: Record<string, (props: SVGProps<SVGSVGElement>) => React.JSX.Elemen
   twitter: X,
   whatsapp: WhatsApp,
 };
+
+/**
+ * Each network's own colour, as a CSS background for the tile its mark sits on
+ * (the mark itself is drawn in white). Instagram's is its gradient.
+ */
+const COLORS: Record<string, string> = {
+  instagram: "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%)",
+  facebook: "#1877f2",
+  youtube: "#ff0000",
+  linkedin: "#0a66c2",
+  x: "#000000",
+  twitter: "#000000",
+  whatsapp: "#25d366",
+};
+
+/** The colour of a network, found by its name; the site's own green when we have none. */
+export function socialColor(name: string) {
+  return COLORS[name.trim().toLowerCase()] ?? "var(--color-emerald-700)";
+}
 
 /** The mark for a network, found by its name; a plain link mark when we have none. */
 export function SocialIcon({ name, ...props }: { name: string } & SVGProps<SVGSVGElement>) {

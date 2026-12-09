@@ -11,6 +11,10 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
     // 90 is for the home hero's central figure, which is looked at closely
     qualities: [75, 90],
+    // While developing, pictures are sent as they are, not as resized copies. A resized copy is kept
+    // (four hours by default) and goes on being sent after its file in /public is replaced under the
+    // same name; sent as it is, a replaced picture shows on the next refresh. Builds are not affected.
+    ...(process.env.NODE_ENV === "development" ? { unoptimized: true } : {}),
     // pictures uploaded from the admin panel are kept in Cloudinary (or, before it was set up, Vercel Blob)
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },

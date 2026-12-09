@@ -24,10 +24,21 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 
    The section begins where "Our vision" ends. The meditation photograph
    on the vision's ring lifts off, turns through the air and comes down
-   as the top print of a stack: behind it, in depth, lie five more
+   as the top print of a pile: behind it, in depth, lie five more
    photographs, one for each thing the founder is known for. As the page
    scrolls, the top print turns over like a page and the next comes
    forward.
+
+   Every print has its photograph's own shape, wide or upright, the way
+   prints in a pile do. So a photograph is always seen whole: nothing is
+   cut from it, and nothing is left bare inside its print. The pile stands
+   in a stage of one size, and each print is as large as that allows.
+
+   A print is a keepsake, not a plain box: the photograph is mounted on
+   paper, laid down by hand at a slight lean, held with tape (one piece on
+   an upright print, two on a wide one), captioned along its foot, and
+   sealed at the corner with the logo's leaf carrying that line's drawing.
+   None of this lies on the photograph itself.
 
    What each photograph stands for is not set in a list or a panel. It
    is one line of type beside the photograph (never on it). The lines
@@ -49,6 +60,15 @@ const TRAVEL = 2.3;
 const HOLD_SECONDS = 4.6;
 /** The share of the hold over which the meditation print turns over, and the first line takes its place. */
 const OPENING = 0.13;
+/** The rounding of a mount's corners and of the photograph on it, in pixels. Small, so a photograph's corners are not lost. */
+const MOUNT_RADIUS = 13;
+const PHOTO_RADIUS = 7;
+/** A print: it stands on the floor of the stage under the words' column, and in its middle beside them. */
+const PRINT = "group/print absolute inset-0 mx-auto mt-auto origin-left will-change-transform lg:my-auto";
+/** How each print leans in the pile, in degrees: laid down by hand, not squared up. */
+const LEANS = [-2.2, 1.7, -1.3, 2, -1.6];
+/** The lean of the print that arrives from "Our vision". */
+const OPENER_LEAN = 1.4;
 /** How far round the drum the next line waits, in degrees. */
 const DRUM_STEP = 78;
 /** The drum's axis lies this far behind the type, as a CSS transform origin. */
@@ -81,11 +101,12 @@ function restingAt(index: number, count: number) {
 /**
  * How a print lies, by its place in the stack: 0 on top, positive waiting behind
  * (further back, a little up and to the left, and fainter), negative turned over.
- * A print turns about its left edge, the way a page does.
+ * A print turns about its left edge, the way a page does. `x` and `y` are shares of
+ * the stage, in hundredths, so prints of different shapes step back by the same amount.
  */
 function lie(place: number) {
   if (place >= 0) {
-    return { x: place * -7.5, y: place * -8.5, z: place * -80, turn: place * 4, opacity: Math.max(0, 1 - place * 0.31) };
+    return { x: place * -6, y: place * -7, z: place * -80, turn: place * 4, opacity: Math.max(0, 1 - place * 0.31) };
   }
   const gone = Math.min(1, -place);
   return { x: 0, y: 0, z: gone * 30, turn: gone * -104, opacity: Math.max(0, 1 - gone * 1.15) };
@@ -95,6 +116,20 @@ function lie(place: number) {
 function facing(away: number) {
   const turn = Math.max(-1, Math.min(1, away));
   return { turn: turn * -DRUM_STEP, opacity: Math.max(0, 1 - Math.abs(turn) * 1.7) };
+}
+
+/**
+ * A print's size in the stage. The photograph keeps its own shape (width over height) and is as
+ * wide as the stage allows once the mount's edges (--mat) and its captioned foot (--foot) are
+ * taken off; the print is that photograph plus its mount. The stage is a size container, so
+ * the units are shares of it.
+ */
+function printSize(shape: number): CSSProperties {
+  return {
+    "--photo": `min(calc(100cqw - 2 * var(--mat)), calc((100cqh - var(--mat) - var(--foot)) * ${shape}))`,
+    width: "calc(var(--photo) + 2 * var(--mat))",
+    height: `calc(var(--photo) / ${shape} + var(--mat) + var(--foot))`,
+  } as CSSProperties;
 }
 
 /** One line on the drum: the small label over it, and the line itself. `rank` is its place in the telling. */
@@ -122,6 +157,24 @@ export function AboutIntro({ therapist }: { therapist: Therapist }) {
   const [turns, setTurns] = useState(true);
   const [focused, setFocused] = useState(false);
   const running = !told && turns && inView && !focused && !reduce;
+
+  /**
+   * The shape of each photograph as the browser found it, by address. The recorded width and
+   * height shape a print at first; if the file turns out to be another shape (it was replaced,
+   * say), the print takes the real one, so the photograph is still whole.
+   */
+  const [found, setFound] = useState<Record<string, number>>({});
+  const shapeOf = (image: { src: string; width: number; height: number }) =>
+    found[image.src] ?? (image.width > 0 && image.height > 0 ? image.width / image.height : 0.8);
+  const measure = (image: { src: string; width: number; height: number }, picture: HTMLImageElement) => {
+    const { naturalWidth, naturalHeight } = picture;
+    if (!naturalWidth || !naturalHeight) return;
+    const real = naturalWidth / naturalHeight;
+    setFound((known) => {
+      const held = known[image.src] ?? image.width / image.height;
+      return Math.abs(held - real) / real < 0.02 ? known : { ...known, [image.src]: real };
+    });
+  };
 
   const show = (index: number) =>
     setView((now) => (now.active === index ? now : { active: index, changes: now.changes + 1 }));
@@ -170,8 +223,8 @@ export function AboutIntro({ therapist }: { therapist: Therapist }) {
           if (!element) return;
           const pose = lie(rank - stand);
           gsap.set(element, {
-            xPercent: pose.x,
-            yPercent: pose.y,
+            x: (pose.x / 100) * stack.offsetWidth,
+            y: (pose.y / 100) * stack.offsetHeight,
             z: pose.z,
             rotationY: pose.turn,
             transformOrigin: "0% 50%",
@@ -189,32 +242,53 @@ export function AboutIntro({ therapist }: { therapist: Therapist }) {
         // ---- the flight: the meditation photograph leaves the vision's ring and lands on the stack
         const craft = flyer.current;
         const from = source?.getBoundingClientRect();
-        const to = stack.getBoundingClientRect();
+        // it lands where the first print lies: in the middle of the stage, at that print's own size
+        const stage = stack.getBoundingClientRect();
+        const width = opener.current?.offsetWidth || stage.width;
+        const height = opener.current?.offsetHeight || stage.height;
+        const to = {
+          left: stage.left + (stage.width - width) / 2,
+          top: stage.top + (stage.height - height) / 2,
+          width,
+          height,
+        };
         const flying = Boolean(craft && from && from.width > 0 && landing > 0.002 && landing < 0.998);
         if (source) source.style.opacity = landing > 0.002 ? "0" : "";
         if (craft) craft.style.display = flying ? "block" : "none";
         if (craft && from && flying) {
           const along = easeInOut(landing);
           const lift = Math.sin(Math.PI * landing);
-          const width = lerp(from.width, to.width, along);
-          const height = lerp(from.height, to.height, along);
+          const wide = lerp(from.width, to.width, along);
+          const tall = lerp(from.height, to.height, along);
+          const round = Math.min(from.width, from.height) / 2;
           gsap.set(craft, {
-            x: lerp(from.left + from.width / 2, to.left + to.width / 2, along) - width / 2,
-            y: lerp(from.top + from.height / 2, to.top + to.height / 2, along) - height / 2 - lift * 36,
-            width,
-            height,
-            borderRadius: lerp(Math.min(from.width, from.height) / 2, 24, along),
+            x: lerp(from.left + from.width / 2, to.left + to.width / 2, along) - wide / 2,
+            y: lerp(from.top + from.height / 2, to.top + to.height / 2, along) - tall / 2 - lift * 36,
+            width: wide,
+            height: tall,
+            borderRadius: lerp(round, MOUNT_RADIUS, along),
             rotationY: lift * -34,
             rotationX: lift * 13,
-            rotationZ: lift * -4,
+            rotationZ: lift * -4 + along * OPENER_LEAN,
             scale: 1 + lift * 0.1,
             transformPerspective: 1100,
           });
+          // its paper mount grows round it on the way down, so it lands as the print it becomes
+          const picture = craft.querySelector<HTMLElement>("[data-photo]");
+          const resting = opener.current?.querySelector<HTMLElement>("[data-photo]");
+          if (picture && resting) {
+            const mounted = smooth(clamp((landing - 0.45) / 0.5));
+            const mat = resting.offsetLeft * mounted;
+            const foot = (height - resting.offsetTop - resting.offsetHeight) * mounted;
+            gsap.set(picture, { top: mat, left: mat, right: mat, bottom: foot, borderRadius: lerp(round, PHOTO_RADIUS, along) });
+          }
         }
 
         // ---- the stack: the meditation print is on it once it has landed (or at once, if there is nothing to fly)
         layOut(stand, smooth(clamp((landing - 0.55) / 0.45)));
         if (opener.current && source && landing < 0.998) gsap.set(opener.current, { autoAlpha: 0 });
+        // its tape, caption and seal are put on once it is down
+        if (opener.current) opener.current.dataset.landed = !source || landing >= 0.998 ? "true" : "false";
 
         // ---- the drum: each line faces the reader while its photograph is on top
         faces.forEach((face) => {
@@ -274,7 +348,7 @@ export function AboutIntro({ therapist }: { therapist: Therapist }) {
     if (told) return undefined;
     const pose = lie(rank - stand);
     return {
-      transform: `translate3d(${pose.x}%, ${pose.y}%, ${pose.z}px) rotateY(${pose.turn}deg)`,
+      transform: `translate3d(${pose.x}cqw, ${pose.y}cqh, ${pose.z}px) rotateY(${pose.turn}deg)`,
       opacity: pose.opacity,
       visibility: pose.opacity > 0 ? "visible" : "hidden",
     };
@@ -300,7 +374,7 @@ export function AboutIntro({ therapist }: { therapist: Therapist }) {
         )}
       >
         <div className="shell w-full">
-          <div className="mx-auto grid max-w-[64rem] gap-x-16 gap-y-8 lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-20">
+          <div className="mx-auto grid max-w-[64rem] gap-x-16 gap-y-8 lg:grid-cols-[23rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:max-w-[68rem] xl:grid-cols-[27rem_minmax(0,1fr)] xl:gap-x-20">
             {/* ---------------------------------------------------------- heading */}
             <div className="lg:col-start-2 lg:row-start-1">
               <Rise order={0}>
@@ -332,32 +406,41 @@ export function AboutIntro({ therapist }: { therapist: Therapist }) {
             </div>
 
             {/* ---------------------------------------------------------- the stack of photographs */}
-            <div className="relative mx-auto w-full max-w-[17rem] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-w-none lg:self-start">
-              <div ref={deck} className="relative aspect-[4/5] [perspective:1300px]">
+            <div className="relative mx-auto w-full max-w-[22rem] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-w-none lg:self-start">
+              {/* the stage: one size whatever is on it; each print is fitted into it by its own shape */}
+              <div
+                ref={deck}
+                className="relative aspect-square [--foot:2.35rem] [--mat:0.6rem] [container-type:size] [perspective:1300px] lg:aspect-auto lg:h-[26.25rem]"
+              >
                 {items.map((item, index) => (
                   <div
                     key={item.title}
                     ref={(element) => {
                       prints.current[index] = element;
                     }}
-                    style={{ zIndex: count - index, ...settled(index + 1) }}
+                    style={{ zIndex: count - index, ...printSize(shapeOf(item.image)), ...settled(index + 1) }}
                     className={cn(
-                      "absolute inset-0 origin-left overflow-hidden rounded-[1.5rem] bg-emerald-900 shadow-[0_26px_50px_-28px_rgb(3_39_26/0.7)] will-change-transform",
+                      PRINT,
                       !told && "transition-[transform,opacity,visibility] duration-[900ms] ease-out-expo motion-reduce:transition-none",
                     )}
                   >
-                    <Image
-                      src={item.image.src}
-                      alt={!told && index === active ? item.image.alt : ""}
-                      fill
-                      sizes="(min-width: 1024px) 21rem, 17rem"
-                      className="object-cover"
-                      style={item.focus ? { objectPosition: item.focus } : undefined}
-                    />
-                    <div aria-hidden className="absolute inset-x-0 bottom-0 h-[28%] bg-linear-to-t from-emerald-950/65 to-transparent" />
-                    <p aria-hidden className="eyebrow absolute bottom-4 left-4 tabular-nums text-white/75">
-                      {pad(index + 1)} / {pad(count)}
-                    </p>
+                    <Mount
+                      lean={LEANS[index % LEANS.length]}
+                      wide={shapeOf(item.image) > 1.15}
+                      caption={item.label}
+                      number={pad(index + 1)}
+                      seal={<RoleIcon name={item.icon} live={index === active && inView && !reduce} className="size-[1.35rem]" />}
+                    >
+                      {/* its frame has the photograph's shape, so filling it shows the whole photograph */}
+                      <Image
+                        src={item.image.src}
+                        alt={!told && index === active ? item.image.alt : ""}
+                        fill
+                        sizes="(min-width: 1280px) 27rem, (min-width: 1024px) 23rem, 22rem"
+                        className="object-cover"
+                        onLoad={(event) => measure(item.image, event.currentTarget)}
+                      />
+                    </Mount>
                   </div>
                 ))}
 
@@ -365,10 +448,25 @@ export function AboutIntro({ therapist }: { therapist: Therapist }) {
                 {told ? (
                   <div
                     ref={opener}
-                    style={{ zIndex: count + 1 }}
-                    className="absolute inset-0 origin-left overflow-hidden rounded-[1.5rem] bg-emerald-900 shadow-[0_26px_50px_-28px_rgb(3_39_26/0.7)] will-change-transform"
+                    data-landed="false"
+                    style={{ zIndex: count + 1, ...printSize(shapeOf(images.meditationForest)) }}
+                    className={PRINT}
                   >
-                    <Image src={images.meditationForest.src} alt="" fill sizes="21rem" className="object-cover object-[32%_18%]" />
+                    <Mount
+                      lean={OPENER_LEAN}
+                      wide={shapeOf(images.meditationForest) > 1.15}
+                      caption="In stillness"
+                      seal={<span className="size-3 bg-leaf shape-leaf" />}
+                    >
+                      <Image
+                        src={images.meditationForest.src}
+                        alt=""
+                        fill
+                        sizes="21rem"
+                        className="object-cover object-[32%_18%]"
+                        onLoad={(event) => measure(images.meditationForest, event.currentTarget)}
+                      />
+                    </Mount>
                   </div>
                 ) : null}
               </div>
@@ -458,14 +556,97 @@ export function AboutIntro({ therapist }: { therapist: Therapist }) {
               ref={flyer}
               aria-hidden
               style={{ display: "none" }}
-              className="pointer-events-none fixed left-0 top-0 z-[60] overflow-hidden bg-emerald-900 shadow-[0_40px_70px_-30px_rgb(2_26_17/0.8)] will-change-transform"
+              className="pointer-events-none fixed left-0 top-0 z-[60] overflow-hidden bg-paper shadow-[0_40px_70px_-30px_rgb(2_26_17/0.8)] will-change-transform"
             >
-              <Image src={images.meditationForest.src} alt="" fill sizes="21rem" className="object-cover object-[32%_18%]" />
+              <div data-photo className="absolute inset-0 overflow-hidden bg-emerald-900">
+                <Image src={images.meditationForest.src} alt="" fill sizes="21rem" className="object-cover object-[32%_18%]" />
+              </div>
             </div>,
             document.body,
           )
         : null}
     </section>
+  );
+}
+
+/** What is put on a print once it is down: it comes on with the print, a moment after the one that flies in has landed. */
+const PUT_ON =
+  "transition-[opacity,scale] duration-500 ease-out-expo group-data-[landed=false]/print:scale-125 group-data-[landed=false]/print:opacity-0 motion-reduce:transition-none";
+
+/** A strip of tape across the top edge of a mount. It holds the paper, and stops short of the photograph. */
+function Tape({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute -top-[0.9rem] z-[1] h-[1.25rem] w-[3.5rem] bg-emerald-300/65",
+        "[background-image:repeating-linear-gradient(90deg,transparent_0_5px,rgb(255_255_255/0.28)_5px_6px)]",
+        "[clip-path:polygon(0_0,100%_0,96%_25%,100%_50%,96%_75%,100%_100%,0_100%,4%_75%,0_50%,4%_25%)]",
+        PUT_ON,
+        className,
+      )}
+    />
+  );
+}
+
+type MountProps = {
+  /** The photograph. It fills the frame the mount gives it, which has the photograph's own shape. */
+  children: ReactNode;
+  /** How the print leans, in degrees. It squares up under the pointer. */
+  lean: number;
+  /** A wide photograph is taped at both top corners; an upright one, once in the middle. */
+  wide: boolean;
+  caption: string;
+  number?: string;
+  /** What the leaf at the corner carries. */
+  seal: ReactNode;
+};
+
+/**
+ * A photograph mounted as a keepsake: on paper, taped, captioned along the foot and sealed with
+ * the logo's leaf. The tape, the caption and the seal lie on the paper, never on the photograph.
+ */
+function Mount({ children, lean, wide, caption, number, seal }: MountProps) {
+  return (
+    <div
+      style={{ "--lean": `${lean}deg`, borderRadius: MOUNT_RADIUS } as CSSProperties}
+      className="absolute inset-0 bg-paper shadow-[0_28px_50px_-28px_rgb(3_39_26/0.7),0_2px_8px_-3px_rgb(3_39_26/0.28)] ring-1 ring-emerald-950/[0.06] transition-[rotate] duration-700 ease-out-expo [rotate:var(--lean)] hover:[rotate:0deg] motion-reduce:transition-none"
+    >
+      {wide ? (
+        <>
+          <Tape className="left-[13%] -rotate-[7deg]" />
+          <Tape className="right-[13%] rotate-[5deg]" />
+        </>
+      ) : (
+        <Tape className="left-1/2 -translate-x-1/2 -rotate-[4deg]" />
+      )}
+
+      <div
+        data-photo
+        style={{ borderRadius: PHOTO_RADIUS }}
+        className="absolute inset-x-[var(--mat)] bottom-[var(--foot)] top-[var(--mat)] overflow-hidden bg-emerald-900"
+      >
+        {children}
+      </div>
+
+      <p
+        aria-hidden
+        className={cn("eyebrow absolute bottom-0 left-[calc(var(--mat)+0.15rem)] right-[2.9rem] flex h-[var(--foot)] items-center gap-2.5 text-emerald-800", PUT_ON)}
+      >
+        {number ? <span className="tabular-nums text-emerald-700/50">{number}</span> : null}
+        <span className="truncate">{caption}</span>
+      </p>
+
+      <span
+        aria-hidden
+        className={cn(
+          "absolute -bottom-3.5 -right-3.5 z-[1] grid size-12 rotate-[8deg] place-items-center bg-emerald-700 text-white shadow-[0_10px_18px_-8px_rgb(3_39_26/0.65)] shape-leaf",
+          PUT_ON,
+        )}
+      >
+        {seal}
+      </span>
+    </div>
   );
 }
 

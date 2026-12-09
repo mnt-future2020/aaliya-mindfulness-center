@@ -184,6 +184,7 @@ export function AboutHero({ eyebrow, lead, audiences, lede, more }: AboutHeroPro
                           fill
                           preload={index === 0}
                           sizes="(min-width: 1024px) 100vw, (min-width: 640px) 140vw, 200vw"
+                          quality={90}
                           className="object-cover"
                           style={audience.focus ? { objectPosition: audience.focus } : undefined}
                         />
