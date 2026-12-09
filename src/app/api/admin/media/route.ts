@@ -11,6 +11,7 @@ import { getDb, schema } from "@/server/db/client";
 import { HttpError, badRequest, invalid, ok } from "@/server/http";
 import { imageLimitBytes, saveImage } from "@/server/media";
 import { assertStorage, storageMode } from "@/server/storage";
+import { countOutsideCloudinary } from "@/server/storage/migrate";
 
 const { media } = schema;
 
@@ -37,7 +38,10 @@ export const GET = adminRoute(async ({ request }) => {
     .orderBy(desc(media.createdAt))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
-  return ok(rows, { meta: { total, page, pageSize, storage: storageMode(), imageLimit: imageLimitBytes() } });
+  const storage = storageMode();
+  // pictures stored before Cloudinary was set up, which the library offers to move across
+  const toMove = storage === "cloudinary" ? await countOutsideCloudinary() : 0;
+  return ok(rows, { meta: { total, page, pageSize, storage, toMove, imageLimit: imageLimitBytes() } });
 });
 
 export const POST = adminRoute(async ({ request, session }) => {

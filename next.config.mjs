@@ -11,8 +11,11 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
     // 90 is for the home hero's central figure, which is looked at closely
     qualities: [75, 90],
-    // pictures uploaded from the admin panel are kept in Vercel Blob storage
-    remotePatterns: [{ protocol: "https", hostname: "**.public.blob.vercel-storage.com" }],
+    // pictures uploaded from the admin panel are kept in Cloudinary (or, before it was set up, Vercel Blob)
+    remotePatterns: [
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "**.public.blob.vercel-storage.com" },
+    ],
   },
   // the Postgres driver, the image library, the mailer and the storage client run as they are, not bundled
   serverExternalPackages: ["pg", "sharp", "nodemailer", "@vercel/blob"],

@@ -1,15 +1,17 @@
 /**
  * GET /media/<path>
  *
- * Serves uploaded pictures in local development, where they are kept in .data/uploads.
- * In production uploads live in Blob storage and are served from there, so this
- * route finds nothing and answers 404.
+ * Serves pictures kept on this server's own disk, in .data/uploads: every upload
+ * in local development, and any picture stored that way before the site moved
+ * its uploads to Cloudinary. It answers whatever storage new uploads use, so an
+ * older picture keeps showing until it has been moved across. Where there is no
+ * such file (a host with no disk of its own) it answers 404.
  */
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import type { NextRequest } from "next/server";
-import { localPath, storageMode } from "@/server/storage";
+import { localPath } from "@/server/storage";
 
 const TYPES: Record<string, string> = {
   jpg: "image/jpeg",
@@ -20,7 +22,6 @@ const TYPES: Record<string, string> = {
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
-  if (storageMode() !== "local") return new Response("Not found", { status: 404 });
   const key = path.join("/");
   const type = TYPES[key.split(".").pop()?.toLowerCase() ?? ""];
   // only the kinds of file an upload can produce, and only plain path segments

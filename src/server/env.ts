@@ -21,9 +21,32 @@ export const env = {
   get appSecret() {
     return process.env.APP_SECRET?.trim() ?? "";
   },
-  /** Vercel Blob token. Without it uploads are written to the local disk (development only). */
+  /** Vercel Blob token. Only used when Cloudinary is not set up. */
   get blobToken() {
     return process.env.BLOB_READ_WRITE_TOKEN?.trim() ?? "";
+  },
+  /**
+   * The Cloudinary account uploaded pictures are kept in, or null when it is not set up.
+   * Either CLOUDINARY_URL (cloudinary://<key>:<secret>@<cloud name>, as Cloudinary's
+   * dashboard shows it) or the three separate variables.
+   */
+  get cloudinary(): { cloudName: string; apiKey: string; apiSecret: string; folder: string } | null {
+    const folder = (process.env.CLOUDINARY_FOLDER?.trim() || "aaliya").replace(/^\/+|\/+$/g, "");
+    const url = process.env.CLOUDINARY_URL?.trim();
+    if (url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === "cloudinary:" && parsed.hostname && parsed.username && parsed.password) {
+          return { cloudName: parsed.hostname, apiKey: decodeURIComponent(parsed.username), apiSecret: decodeURIComponent(parsed.password), folder };
+        }
+      } catch {
+        // not an address: fall through to the separate variables
+      }
+    }
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim() ?? "";
+    const apiKey = process.env.CLOUDINARY_API_KEY?.trim() ?? "";
+    const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim() ?? "";
+    return cloudName && apiKey && apiSecret ? { cloudName, apiKey, apiSecret, folder } : null;
   },
   /** One-time code that allows the first administrator to be created at /admin/setup. */
   get setupToken() {

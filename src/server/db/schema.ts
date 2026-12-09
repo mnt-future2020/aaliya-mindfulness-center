@@ -106,7 +106,7 @@ export const media = pgTable(
     url: text("url").notNull(),
     /** Where the storage driver keeps it, for deletion. */
     storageKey: text("storage_key").notNull(),
-    storage: text("storage").$type<"local" | "blob">().notNull(),
+    storage: text("storage").$type<"local" | "blob" | "cloudinary">().notNull(),
     /** Only pictures are uploaded now. "video" is a file left from when videos could be uploaded too. */
     kind: text("kind").$type<"image" | "video">().notNull(),
     mime: text("mime").notNull(),

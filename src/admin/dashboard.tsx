@@ -37,7 +37,7 @@ type Dashboard = {
     emailConfigured: boolean;
     emailNoRecipient: boolean;
     emailLastTestFailed: boolean;
-    storage: "blob" | "local" | "unavailable";
+    storage: "cloudinary" | "blob" | "local" | "unavailable";
     secretsReady: boolean;
   };
 };
@@ -127,7 +127,7 @@ export function DashboardPage() {
       <div className="mb-6 space-y-3">
         {notices.storage === "unavailable" ? (
           <Notice tone="error" title="File storage is not connected">
-            Pictures cannot be uploaded until a Blob store is added to the project in Vercel.
+            Pictures cannot be uploaded until the Cloudinary settings are added to the site&apos;s environment variables.
           </Notice>
         ) : null}
         {!notices.secretsReady ? (

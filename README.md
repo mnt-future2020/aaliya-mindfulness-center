@@ -8,7 +8,7 @@ The website of Aaliya Mindfulness Center, Madurai, with the database, API and ad
 - Tailwind CSS 4, with design tokens in `src/app/globals.css`
 - Motion (`motion/react`) for scroll and interaction animation, Lenis for smooth scrolling
 - Postgres with Drizzle ORM; migrations in `drizzle/`
-- Vercel Blob for uploaded pictures in production, local disk in development. Videos are YouTube links and are never uploaded
+- Cloudinary for uploaded pictures in production, local disk in development. Videos are YouTube links and are never uploaded
 - zod for request validation, nodemailer for email, sharp for image processing, Tiptap for the article editor
 
 > This Next.js version differs from older releases. Read `AGENTS.md` and the bundled docs in `node_modules/next/dist/docs/` before changing framework-level code.
@@ -43,7 +43,7 @@ npm run admin:create   # create an administrator, or reset one's password, from 
 ## Deploying on Vercel
 
 1. **Database**: in the Vercel project, open Storage and add a Postgres database (Neon). Make sure `DATABASE_URL` is set for the project.
-2. **Uploads**: in Storage, add a Blob store and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN`.
+2. **Uploads**: add `CLOUDINARY_URL` under Settings > Environment Variables (see Uploaded pictures below).
 3. **Secrets**: under Settings > Environment Variables add `APP_SECRET` (`openssl rand -base64 48`) and `ADMIN_SETUP_TOKEN` (`openssl rand -hex 24`).
 4. **Deploy**. The build creates the tables and loads the starting content.
 5. Open `/admin/setup` on the live site, enter the setup token and create the administrator. The setup page closes for good once an administrator exists.
@@ -59,9 +59,17 @@ The same repository builds there with `npm run build` and starts with `npm run s
 
 - `DATABASE_URL`, `APP_SECRET` and `ADMIN_SETUP_TOKEN`, as on Vercel. The database is Postgres; a host that only offers MySQL needs an outside Postgres (for example Neon).
 - `NEXT_PUBLIC_SITE_URL`, the site's full address (`https://example.com`). Outside Vercel nothing fills it in, and without it links in the sitemap and in emails point at `localhost`.
-- `BLOB_READ_WRITE_TOKEN`, from a Vercel Blob store. Without it uploaded pictures are written to `.data/uploads` inside the deployed folder, and a host that replaces that folder on each deployment loses them.
+- `CLOUDINARY_URL`, from the Cloudinary dashboard (see Uploaded pictures below). Without it uploaded pictures are written to `.data/uploads` inside the deployed folder, and a host that replaces that folder on each deployment loses them.
 
 **Older build servers.** Next.js normally builds with Turbopack, which is part of its native compiler, and that compiler needs glibc 2.30 on Linux. Where it cannot be loaded (Hostinger's build servers at the time of writing), `scripts/build.mjs` notices and builds with `next build --webpack` and the WebAssembly compiler instead. Next.js downloads the WebAssembly compiler from the npm registry by itself. Three things exist only for that road and must stay: `next.config.mjs` is plain JavaScript and not TypeScript (a host that wraps the config file cannot compile a TypeScript one without the native compiler), `postcss.config.mjs` runs Tailwind when webpack is the bundler, and `@vercel/blob` is listed in `serverExternalPackages`.
+
+## Uploaded pictures
+
+Uploaded pictures are kept in Cloudinary, so they do not live on the server and a new deployment or a change of host cannot lose them.
+
+- **Setting it up.** In the Cloudinary dashboard open Settings > API Keys and copy the "API environment variable". It has the form `cloudinary://<api key>:<api secret>@<cloud name>`. Set it as `CLOUDINARY_URL` in the host's environment variables (and in `.env.local` to use it in development), then deploy. `CLOUDINARY_FOLDER` is optional and names the folder inside the account (default `aaliya`).
+- **Which storage is used.** Cloudinary when `CLOUDINARY_URL` is set; otherwise Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set; otherwise the server's own disk (`.data/uploads`, served by `/media`), which is for development.
+- **Pictures uploaded before Cloudinary was set up** keep working where they are: each record remembers its own storage. The Media library shows a notice with a **Move to Cloudinary** button while any remain. Each file is copied to Cloudinary, checked there, and only then is every place that used it pointed at the copy, in one database transaction. The original is not deleted, and a file that cannot be moved is reported and left as it was. From a terminal the same move is `npm run media:cloudinary` (`-- --dry-run` to see what it would do, `-- --from <folder>` to read the files from a backup of `.data/uploads`).
 
 ## Pages
 

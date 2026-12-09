@@ -10,7 +10,8 @@
     "db:dev": "tsx scripts/db-dev.ts",
     "db:setup": "tsx scripts/db-setup.ts",
     "db:generate": "drizzle-kit generate",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx scripts/create-admin.ts",
+    "media:cloudinary": "tsx scripts/media-to-cloudinary.ts"
   },
   "dependencies": {
     "@tiptap/extension-image": "^3.35.1",

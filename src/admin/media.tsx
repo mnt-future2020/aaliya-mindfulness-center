@@ -127,6 +127,8 @@ function useLibrary(kind: "image" | "all", pageSize: number, enabled = true) {
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [limit, setLimit] = useState(4 * 1024 * 1024);
+  /** Pictures stored before Cloudinary was set up, still waiting to be moved there. */
+  const [toMove, setToMove] = useState(0);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -139,6 +141,7 @@ function useLibrary(kind: "image" | "all", pageSize: number, enabled = true) {
           setItems(result.data);
           setTotal(Number(result.meta.total ?? 0));
           if (typeof result.meta.imageLimit === "number") setLimit(result.meta.imageLimit);
+          setToMove(Number(result.meta.toMove ?? 0));
           setError("");
         })
         .catch((failure) => {
@@ -152,7 +155,7 @@ function useLibrary(kind: "image" | "all", pageSize: number, enabled = true) {
   }, [kind, page, pageSize, search, enabled, version]);
 
   const reload = useCallback(() => setVersion((value) => value + 1), []);
-  return { items, total, page, setPage, search, setSearch: (value: string) => (setPage(1), setSearch(value)), error, limit, reload };
+  return { items, total, page, setPage, search, setSearch: (value: string) => (setPage(1), setSearch(value)), error, limit, toMove, reload };
 }
 
 /* ------------------------------------------------------------------ picker */
@@ -325,6 +328,35 @@ export function MediaLibraryPage() {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<MediaItem | null>(null);
   const [alt, setAlt] = useState("");
+  /** The move to Cloudinary: how far it has got, and what could not be moved. */
+  const [moving, setMoving] = useState<{ done: number; of: number } | null>(null);
+  const [unmoved, setUnmoved] = useState<{ id: string; name: string; reason: string }[]>([]);
+
+  /** Moves the pictures kept in the older storage into Cloudinary, a few per request, until none are left. */
+  async function moveAll() {
+    const of = library.toMove;
+    const failed: { id: string; name: string; reason: string }[] = [];
+    let done = 0;
+    setUnmoved([]);
+    setMoving({ done, of });
+    try {
+      for (;;) {
+        const result = await api.post<{ moved: { id: string }[]; failed: { id: string; name: string; reason: string }[]; remaining: number }>("/api/admin/media/migrate", { skip: failed.map((item) => item.id) });
+        done += result.data.moved.length;
+        failed.push(...result.data.failed);
+        setMoving({ done, of });
+        // finished, or nothing but the ones that cannot be moved is left
+        if (result.data.remaining <= failed.length || (!result.data.moved.length && !result.data.failed.length)) break;
+      }
+      if (done) feedback.success(done === 1 ? "1 picture moved to Cloudinary." : `${done} pictures moved to Cloudinary.`);
+    } catch (failure) {
+      feedback.error(messageOf(failure));
+    } finally {
+      setUnmoved(failed);
+      setMoving(null);
+      library.reload();
+    }
+  }
 
   async function add(files: File[]) {
     if (!files.length) return;
@@ -384,6 +416,43 @@ export function MediaLibraryPage() {
   return (
     <>
       <PageHeader title="Media library" description="Every picture uploaded to the website. Pictures added here can be chosen from any picture field. Videos are not uploaded: they are added as YouTube links under Gallery." crumbs={[{ label: "Media library" }]} />
+      {moving || library.toMove > 0 ? (
+        <div className="mb-5">
+          <Notice
+            tone="warning"
+            title={
+              moving
+                ? `Moving pictures to Cloudinary: ${moving.done} of ${moving.of}`
+                : library.toMove === 1
+                  ? "1 picture is not in Cloudinary yet"
+                  : `${library.toMove} pictures are not in Cloudinary yet`
+            }
+            action={
+              <Button size="sm" variant="primary" loading={Boolean(moving)} onClick={moveAll}>
+                Move to Cloudinary
+              </Button>
+            }
+          >
+            {moving
+              ? "Keep this page open until it has finished."
+              : "Uploaded before Cloudinary was connected, and still kept in the earlier storage. Moving keeps them safe when the website is deployed again. Nothing changes on the website, and the originals are not deleted."}
+          </Notice>
+        </div>
+      ) : null}
+      {unmoved.length ? (
+        <div className="mb-5">
+          <Notice tone="error" title={unmoved.length === 1 ? "1 picture could not be moved" : `${unmoved.length} pictures could not be moved`}>
+            <p>Nothing was changed for {unmoved.length === 1 ? "it" : "them"}: the website still shows the original.</p>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+              {unmoved.map((item) => (
+                <li key={item.id}>
+                  <span className="font-medium">{item.name}</span>: {item.reason}
+                </li>
+              ))}
+            </ul>
+          </Notice>
+        </div>
+      ) : null}
       <DropZone
         accept={IMAGE_TYPES.join(",")}
         multiple
