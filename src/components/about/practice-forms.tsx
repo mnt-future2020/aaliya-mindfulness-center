@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import Link from "next/link";
 import { animate, motion, useInView, useScroll, useTransform } from "motion/react";
 import type { ImageAsset } from "@/types/content";

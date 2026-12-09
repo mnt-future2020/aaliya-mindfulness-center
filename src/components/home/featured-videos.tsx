@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import type { Video } from "@/types/content";
 import { useReducedMotion } from "@/lib/use-reduced-motion";

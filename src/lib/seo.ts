@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { PAGE_LABELS } from "@/content/defaults";
 import { images } from "@/content/images";
 import { getPageSeo, getSite } from "@/lib/api";
+import { current } from "@/lib/picture-version";
 import type { ImageAsset, PageKey } from "@/types/content";
 
 const PATHS: Record<PageKey, string> = { home: "/", about: "/about", gallery: "/gallery", blogs: "/blogs", portfolio: "/portfolio", contact: "/contact" };
@@ -18,7 +19,7 @@ export const DEFAULT_SHARE_IMAGE: ImageAsset = images.swanLake;
 
 export function shareImages(image: ImageAsset | null | undefined) {
   const picture = image ?? DEFAULT_SHARE_IMAGE;
-  return [{ url: picture.src, width: picture.width, height: picture.height, alt: picture.alt }];
+  return [{ url: current(picture.src), width: picture.width, height: picture.height, alt: picture.alt }];
 }
 
 function keywords(value: string): string[] | undefined {

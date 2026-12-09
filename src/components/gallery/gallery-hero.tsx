@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import { motion, useInView } from "motion/react";
 import type { GalleryImage, Video } from "@/types/content";
 import { EASE_OUT } from "@/lib/motion";

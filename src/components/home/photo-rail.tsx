@@ -10,7 +10,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { FramedPicture, isTallFor } from "@/components/ui/framed-picture";
+import { FramedPicture } from "@/components/ui/framed-picture";
 import { ArrowUpRight } from "@/components/ui/icons";
 import { SampleTag } from "@/components/ui/sample-tag";
 
@@ -19,20 +19,19 @@ type Frame = {
   vw: [number, number, number];
   /** Frame width divided by height. */
   aspect: number;
-  shape: string;
   /** How far down the row the frame starts on large screens, as a share of the room for pictures. */
   lift: number;
 };
 
-/** The plain frame: a rectangle with soft corners. */
+/** Every frame is a rectangle with soft corners. An arch or a leaf would cut into the picture it holds. */
 const PLAIN = "rounded-[1.5rem]";
 
 // Frames alternate in proportion and height so the row reads as a gallery wall, not a carousel.
 const FRAMES: Frame[] = [
-  { vw: [72, 44, 27], aspect: 4 / 5, shape: "rounded-t-[999px]", lift: 0 },
-  { vw: [78, 52, 36], aspect: 4 / 3, shape: PLAIN, lift: 0.2 },
-  { vw: [72, 44, 25], aspect: 3 / 4, shape: "shape-leaf", lift: 0.07 },
-  { vw: [78, 52, 33], aspect: 5 / 4, shape: PLAIN, lift: 0.26 },
+  { vw: [72, 44, 27], aspect: 4 / 5, lift: 0 },
+  { vw: [78, 52, 36], aspect: 4 / 3, lift: 0.2 },
+  { vw: [72, 44, 25], aspect: 3 / 4, lift: 0.07 },
+  { vw: [78, 52, 33], aspect: 5 / 4, lift: 0.26 },
 ];
 
 /** One picture in the row, with its caption and where it leads. */
@@ -70,15 +69,9 @@ type PhotoRailProps = {
 /** Height kept under each picture for its caption: a label, a title of up to three lines, a note. */
 const CAPTION = "11rem";
 
-/**
- * `sizes` for a photo that covers its frame. Any photo fits any frame without
- * stretching: it is scaled until it fills the frame and the overflow is cropped.
- * A photo wider than its frame is therefore scaled by height and drawn wider
- * than the frame, so it needs more pixels than the frame's own width suggests.
- */
-function coverSizes(frame: Frame, photo: ImageAsset) {
-  const scale = Math.max(1, photo.width / photo.height / frame.aspect);
-  const [phone, sm, lg] = frame.vw.map((vw) => `${Math.ceil(vw * scale)}vw`);
+/** `sizes` for a picture in a frame. It is shown whole, so it is never drawn wider than its frame. */
+function frameSizes(frame: Frame) {
+  const [phone, sm, lg] = frame.vw.map((vw) => `${vw}vw`);
   return `(min-width: 1024px) ${lg}, (min-width: 640px) ${sm}, ${phone}`;
 }
 
@@ -172,9 +165,6 @@ export function PhotoRail({ index, eyebrow, heading, action, items, closing, cur
           >
             {items.map((item, position) => {
               const frame = FRAMES[position % FRAMES.length];
-              // A cover much taller than its frame is shown whole, and then in a plain frame: an arch or a leaf
-              // takes the corners too, so those frames give way sooner.
-              const whole = isTallFor(item.cover, frame.aspect, frame.shape === PLAIN ? undefined : 0.1);
               return (
                 <Link
                   key={item.slug}
@@ -191,10 +181,10 @@ export function PhotoRail({ index, eyebrow, heading, action, items, closing, cur
                     } as CSSProperties
                   }
                 >
-                  {/* Pinned: the frame's own proportion, or shorter where the screen is. The photograph
-                      covers the frame either way, so it is cropped, never stretched; a much taller one is shown whole. */}
+                  {/* Pinned: the frame's own proportion, or shorter where the screen is. Whatever its shape, the
+                      cover is shown whole in the middle of the frame, on a soft copy of itself: never cropped. */}
                   <div
-                    className={cn("relative overflow-hidden bg-emerald-100", whole ? PLAIN : frame.shape)}
+                    className={cn("relative overflow-hidden bg-emerald-100", PLAIN)}
                     style={
                       pinned
                         ? {
@@ -206,10 +196,10 @@ export function PhotoRail({ index, eyebrow, heading, action, items, closing, cur
                     <FramedPicture
                       image={item.cover}
                       frame={frame.aspect}
-                      sizes={coverSizes(frame, item.cover)}
+                      sizes={frameSizes(frame)}
                       transition={item.transition}
                       hover
-                      whole={whole}
+                      whole
                     />
                   </div>
                   <div className="mt-4 flex items-start justify-between gap-4">

@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import type { ArticleBlock, Inline } from "@/types/content";
 
 /**

@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import { motion, useTransform, type MotionValue } from "motion/react";
 import { cutouts } from "@/content/images";
 import { LeafArt } from "./hero-emblem";

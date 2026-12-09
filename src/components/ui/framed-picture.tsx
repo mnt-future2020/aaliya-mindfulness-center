@@ -1,5 +1,5 @@
 import { ViewTransition, type CSSProperties } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import type { ImageAsset } from "@/types/content";
 import { cn } from "@/lib/utils";
 

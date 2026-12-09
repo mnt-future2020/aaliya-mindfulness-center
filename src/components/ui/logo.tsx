@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import { useSite } from "@/components/layout/site-context";
 import { cn } from "@/lib/utils";
 

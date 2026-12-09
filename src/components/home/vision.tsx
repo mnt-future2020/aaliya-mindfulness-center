@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import Link from "next/link";
 import {
   AnimatePresence,

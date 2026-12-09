@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import { AnimatePresence, motion } from "motion/react";
 import type { Video } from "@/types/content";
 import { EASE_OUT } from "@/lib/motion";

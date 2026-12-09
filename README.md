@@ -153,6 +153,8 @@ public/brand/          the supplied logo and icons
 public/images/         photography (see IMAGE-CREDITS.md)
 ```
 
+To change a photograph, replace its file in `public/images` under the same name and correct its size in `src/content/images.ts`. The live site asks for each of these pictures by an address that ends in a stamp made from the files (`next.config.mjs`, `src/lib/picture-version.ts`), so after the next deployment every visitor gets the new picture at once, with no kept copy in a browser or in the host's network. Show pictures with `@/components/ui/picture`, not `next/image`, to keep that.
+
 Pages read everything through `src/lib/api.ts`. Reads are cached and tagged; saving in the admin panel invalidates the matching tag, so a change appears on the site within a few seconds.
 
 ## Content and placeholders

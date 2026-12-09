@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion, useInView } from "motion/react";

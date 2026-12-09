@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type PointerEvent } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import Link from "next/link";
 import { motion, useMotionValue, useSpring } from "motion/react";
 import type { Post } from "@/types/content";

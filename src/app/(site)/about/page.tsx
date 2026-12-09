@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import { getAbout, getReasons, getServices, getSite, getTherapist, getValues } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 import { services as builtInServices } from "@/content/center";

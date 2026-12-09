@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import { motion } from "motion/react";
 import type { GalleryImage } from "@/types/content";
 import { EASE_OUT, VIEWPORT } from "@/lib/motion";

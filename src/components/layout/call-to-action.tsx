@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLenis } from "lenis/react";

@@ -10,7 +10,7 @@ import {
   type FocusEvent,
   type PointerEvent,
 } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import { motion, useInView, useMotionValue, useSpring } from "motion/react";
 import { useSite } from "@/components/layout/site-context";
 import type { Testimonial } from "@/types/content";

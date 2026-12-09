@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 
 /**
  * First-visit intro: the logo settles on white while two rings spread like

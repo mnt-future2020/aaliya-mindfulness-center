@@ -10,7 +10,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/picture";
 import Link from "next/link";
 import { animate, motion, useInView, useMotionValue, useTransform, type MotionValue } from "motion/react";
 import type { BookPost } from "@/lib/article-pages";
