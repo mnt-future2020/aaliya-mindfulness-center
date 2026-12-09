@@ -9,7 +9,10 @@ import { FilterChips } from "@/components/ui/filter-chips";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import { PostCard } from "./post-card";
 
-const SHAPES = ["rounded-tl-[6rem] rounded-[1.25rem]", "rounded-tr-[6rem] rounded-[1.25rem]"];
+// Three to a row on large screens: the outer cards of a row lift a corner, the middle one stays plain.
+const SHAPES = ["rounded-tl-[4.5rem] rounded-[1.25rem]", "rounded-[1.25rem]", "rounded-tr-[4.5rem] rounded-[1.25rem]"];
+/** Width of a card's cover: three columns from 1024px, two from 640px, one below. */
+const SIZES = "(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 94vw";
 
 type BlogExplorerProps = {
   posts: Post[];
@@ -76,7 +79,7 @@ export function BlogExplorer({ posts, categories }: BlogExplorerProps) {
           </p>
         </Reveal>
 
-        <div className="mt-10 grid gap-x-12 gap-y-14 lg:mt-12 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-16">
+        <div className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-14">
           <AnimatePresence mode="popLayout" initial={false}>
             {visible.map((post, index) => (
               <motion.div
@@ -86,8 +89,8 @@ export function BlogExplorer({ posts, categories }: BlogExplorerProps) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97 }}
                 transition={{ duration: 0.8, ease: EASE_OUT }}
-                              >
-                <PostCard post={post} shape={SHAPES[index % SHAPES.length]} />
+              >
+                <PostCard post={post} shape={SHAPES[index % SHAPES.length]} sizes={SIZES} />
               </motion.div>
             ))}
           </AnimatePresence>
