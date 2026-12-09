@@ -11,7 +11,7 @@
  * Change this file, then run `npm run db:generate` to write the migration.
  */
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { ImageAsset } from "@/types/content";
 import type { RichDoc } from "@/lib/rich-text";
 
@@ -159,10 +159,12 @@ export const videos = pgTable(
     category: text("category").notNull().default(""),
     /** As shown on the tile, e.g. "12:40". */
     duration: text("duration").notNull().default(""),
-    /** Videos are YouTube links only. "none" until one is added: the entry then shows its poster. */
-    sourceType: text("source_type").$type<"youtube" | "none">().notNull().default("none"),
-    /** The YouTube link. Empty while `sourceType` is "none". */
+    /** Videos are links, never files: the site the video is played from. "none" until a link is added: the entry then shows its poster. */
+    sourceType: text("source_type").$type<"youtube" | "instagram" | "facebook" | "none">().notNull().default("none"),
+    /** The video's link on that site. Empty while `sourceType` is "none". */
     sourceUrl: text("source_url").notNull().default(""),
+    /** Width divided by height, for a Facebook video whose shape could be read: its player needs a frame of that shape. */
+    sourceRatio: real("source_ratio"),
     poster: image("poster"),
     isFeatured: boolean("is_featured").notNull().default(false),
     /** Stand-in content, shown with a "Sample" mark while the site is in preview. */
@@ -219,6 +221,8 @@ export const posts = pgTable(
     /** The article, as the editor's document (see src/lib/rich-text.ts). */
     content: jsonb("content").$type<RichDoc>().notNull(),
     cover: image("cover"),
+    /** Up to three pictures shown under the article, each whole and at its own proportions. */
+    gallery: jsonb("gallery").$type<ImageAsset[]>().notNull().default(sql`'[]'::jsonb`),
     categoryId: uuid("category_id").references(() => postCategories.id, { onDelete: "set null" }),
     author: text("author").notNull().default(""),
     /** A published post with a date still to come is scheduled: it appears once that time arrives. */

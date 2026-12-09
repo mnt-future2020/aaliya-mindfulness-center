@@ -5,7 +5,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- generic over tables of different shapes */
 import "server-only";
-import { and, eq, getTableColumns, ilike, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, ilike, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { slugify } from "@/lib/slug";
 import { audit } from "./audit";
@@ -68,7 +68,8 @@ export async function listRows(resource: Resource, query: URLSearchParams): Prom
     .select({ ...getTableColumns(table), ...(resource.listExtras ?? {}) })
     .from(table)
     .where(where)
-    .orderBy(...order)
+    // the id settles any tie, so a row can never show on two pages or on none
+    .orderBy(...order, asc(table.id))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
   return { rows: rows as Record<string, unknown>[], total, page, pageSize };
@@ -176,15 +177,41 @@ export async function deleteRow(resource: Resource, id: string, adminId: string)
   invalidate(resource.tags);
 }
 
-export async function reorderRows(resource: Resource, body: unknown, adminId: string): Promise<void> {
+/**
+ * Moves one item a place up or down in the hand-set order.
+ *
+ * The list is shown a page at a time, so the browser never holds the whole
+ * order. The move is therefore worked out here, over every row: the item swaps
+ * with its neighbour, wherever that neighbour is (the next page included), and
+ * the rows are numbered 0, 1, 2... afresh, which also clears any ties or gaps
+ * left by earlier edits. Answers with the item's new place, counted from 0, so
+ * the screen can follow it to another page.
+ */
+export async function reorderRows(resource: Resource, body: unknown, adminId: string): Promise<{ position: number; total: number }> {
   if (!resource.ordered) throw new HttpError(405, "not_allowed", "These items have no set order.");
-  const { ids } = parse(z.object({ ids: z.array(z.uuid()).min(1).max(500) }), body);
+  const { id, by } = parse(z.object({ id: z.uuid(), by: z.union([z.literal(-1), z.literal(1)]) }), body);
   const table = resource.table;
-  await getDb().transaction(async (tx) => {
-    for (const [index, id] of ids.entries()) {
-      await tx.update(table).set({ sortOrder: index }).where(eq(table.id, id));
+  // the same order the list is shown in
+  const order = Object.values(resource.sorts)[0] ?? [];
+  const result = await getDb().transaction(async (tx) => {
+    const rows: { id: string; sortOrder: number }[] = await tx
+      .select({ id: table.id, sortOrder: table.sortOrder })
+      .from(table)
+      .orderBy(...order, asc(table.id));
+    const from = rows.findIndex((row) => row.id === id);
+    if (from === -1) throw notFound();
+    const to = from + by;
+    // already first or last: there is nowhere to go
+    if (to < 0 || to >= rows.length) return { position: from, total: rows.length, moved: false };
+    [rows[from], rows[to]] = [rows[to], rows[from]];
+    for (const [index, row] of rows.entries()) {
+      if (row.sortOrder !== index) await tx.update(table).set({ sortOrder: index }).where(eq(table.id, row.id));
     }
+    return { position: to, total: rows.length, moved: true };
   });
-  await audit(adminId, "reordered", resource.label);
-  invalidate(resource.tags);
+  if (result.moved) {
+    await audit(adminId, "reordered", resource.label);
+    invalidate(resource.tags);
+  }
+  return { position: result.position, total: result.total };
 }

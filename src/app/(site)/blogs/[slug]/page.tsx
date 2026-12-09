@@ -1,12 +1,12 @@
-import { ViewTransition, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPost, getPosts, getRelatedPosts, getSite } from "@/lib/api";
 import { shareImages } from "@/lib/seo";
 import { formatDate } from "@/lib/utils";
 import { ArticleBody } from "@/components/blog/article-body";
+import { ArticleGallery } from "@/components/blog/article-gallery";
 import { CopyLink, ReadingProgress } from "@/components/blog/article-tools";
 import { PostCard } from "@/components/blog/post-card";
 import { CallToAction } from "@/components/layout/call-to-action";
@@ -15,6 +15,7 @@ import { IntroHeading } from "@/components/motion/intro-heading";
 import { Reveal } from "@/components/motion/reveal";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { FramedPicture } from "@/components/ui/framed-picture";
 import { ArrowLeft } from "@/components/ui/icons";
 import { SampleTag } from "@/components/ui/sample-tag";
 
@@ -96,9 +97,8 @@ export default async function BlogPostPage({ params }: PageProps<"/blogs/[slug]"
 
           <div className="shell mt-12 lg:mt-16">
             <div className="relative aspect-[4/3] overflow-hidden rounded-t-[2.5rem] bg-emerald-100 sm:aspect-[16/9] lg:aspect-[21/9] lg:rounded-t-[8rem]">
-              <ViewTransition name={`post-${post.slug}`} share="morph" default="none">
-                <Image src={post.cover.src} alt={post.cover.alt} fill preload sizes="100vw" className="object-cover" />
-              </ViewTransition>
+              {/* a tall cover (a newspaper cutting, a poster) is shown whole here, not cut to the banner */}
+              <FramedPicture image={post.cover} frame={4 / 3} sizes="100vw" transition={`post-${post.slug}`} preload />
             </div>
           </div>
         </header>
@@ -119,6 +119,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blogs/[slug]"
 
           <ReadingProgress className="prose-amc lg:col-span-7 lg:col-start-5">
             <ArticleBody blocks={post.body} />
+            {post.gallery?.length ? <ArticleGallery images={post.gallery} /> : null}
 
             <div className="!mt-14 rounded-2xl bg-mist p-6 sm:p-8">
               <p className="!text-[0.92rem] !leading-relaxed">

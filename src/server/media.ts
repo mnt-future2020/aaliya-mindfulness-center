@@ -7,7 +7,7 @@
  * megabytes becomes a web-sized file. SVG is not accepted, because an SVG can
  * carry scripts.
  *
- * Only pictures are uploaded. A video is added to the Gallery as a YouTube link,
+ * Only pictures are uploaded. A video is added to the Gallery as a YouTube, Instagram or Facebook link,
  * so no video file ever passes through here.
  */
 import "server-only";
@@ -112,7 +112,7 @@ export async function findUsage(url: string): Promise<string[]> {
     ["a service", sql`select 1 from services where image::text like ${pattern} limit 1`],
     ["a video", sql`select 1 from videos where poster::text like ${pattern} limit 1`],
     ["a gallery photo", sql`select 1 from gallery_images where image::text like ${pattern} limit 1`],
-    ["an article", sql`select 1 from posts where cover::text like ${pattern} or og_image::text like ${pattern} or content::text like ${pattern} limit 1`],
+    ["an article", sql`select 1 from posts where cover::text like ${pattern} or og_image::text like ${pattern} or content::text like ${pattern} or gallery::text like ${pattern} limit 1`],
     ["a portfolio entry", sql`select 1 from portfolio_entries where cover::text like ${pattern} or gallery::text like ${pattern} limit 1`],
     ["a testimonial", sql`select 1 from testimonials where image::text like ${pattern} limit 1`],
     ["the About or Home page content", sql`select 1 from content_blocks where value::text like ${pattern} limit 1`],

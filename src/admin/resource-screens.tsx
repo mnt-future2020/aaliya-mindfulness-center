@@ -169,6 +169,9 @@ function BulkAdd({ config, onDone }: { config: ResourceConfig; onDone: () => voi
 
 /* ------------------------------------------------------------------ list */
 
+/** How many rows a list shows on one page. */
+const PAGE_SIZE = 20;
+
 export function ResourceList({ resource }: { resource: ResourceKey }) {
   const config: ResourceConfig = RESOURCES[resource];
   const feedback = useFeedback();
@@ -184,8 +187,8 @@ export function ResourceList({ resource }: { resource: ResourceKey }) {
   const [working, setWorking] = useState("");
 
   const filtered = search.trim() !== "" || Object.values(filters).some(Boolean);
-  // an order set by hand only makes sense when the whole list is on screen
-  const pageSize = config.ordered ? 100 : 20;
+  // every list shows at most this many; the rest are on the following pages
+  const pageSize = PAGE_SIZE;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -196,8 +199,14 @@ export function ResourceList({ resource }: { resource: ResourceKey }) {
       api
         .get<Row[]>(`/api/admin/${config.key}?${query}`, controller.signal)
         .then((result) => {
+          const count = Number(result.meta.total ?? 0);
+          // the last item of the last page was deleted or moved away: step back to the page that is now last
+          if (!result.data.length && count > 0 && page > 1) {
+            setPage(Math.ceil(count / pageSize));
+            return;
+          }
           setRows(result.data);
-          setTotal(Number(result.meta.total ?? 0));
+          setTotal(count);
           setError("");
         })
         .catch((failure) => {
@@ -246,17 +255,35 @@ export function ResourceList({ resource }: { resource: ResourceKey }) {
     }
   }
 
-  async function move(index: number, by: number) {
+  /**
+   * Moves an item a place up or down. Within the page the rows swap at once. From
+   * the top or bottom row the neighbour is on the next page, so the server makes
+   * the move and the list follows the item there.
+   */
+  async function move(index: number, by: -1 | 1) {
     if (!rows) return;
-    const next = [...rows];
-    const [item] = next.splice(index, 1);
-    next.splice(index + by, 0, item);
-    setRows(next);
+    const row = rows[index];
+    const onThisPage = index + by >= 0 && index + by < rows.length;
+    if (onThisPage) {
+      const next = [...rows];
+      next.splice(index, 1);
+      next.splice(index + by, 0, row);
+      setRows(next);
+    } else {
+      setWorking(row.id);
+    }
     try {
-      await api.post(`/api/admin/${config.key}/reorder`, { ids: next.map((row) => row.id) });
+      const result = await api.post<{ position: number }>(`/api/admin/${config.key}/reorder`, { id: row.id, by });
+      if (!onThisPage) {
+        const landed = Math.floor(result.data.position / pageSize) + 1;
+        if (landed !== page) setPage(landed);
+        else reload();
+      }
     } catch (failure) {
       feedback.error(messageOf(failure));
       reload();
+    } finally {
+      if (!onThisPage) setWorking("");
     }
   }
 
@@ -378,8 +405,18 @@ export function ResourceList({ resource }: { resource: ResourceKey }) {
                       {config.ordered ? (
                         <td className="py-2.5 pl-3">
                           <span className="flex">
-                            <IconButton icon="arrowUp" label="Move up" disabled={filtered || index === 0} onClick={() => move(index, -1)} />
-                            <IconButton icon="arrowDown" label="Move down" disabled={filtered || index === rows.length - 1} onClick={() => move(index, 1)} />
+                            <IconButton
+                              icon="arrowUp"
+                              label={index === 0 && page > 1 ? "Move up, to the previous page" : "Move up"}
+                              disabled={filtered || busy || (page === 1 && index === 0)}
+                              onClick={() => move(index, -1)}
+                            />
+                            <IconButton
+                              icon="arrowDown"
+                              label={index === rows.length - 1 && (page - 1) * pageSize + index < total - 1 ? "Move down, to the next page" : "Move down"}
+                              disabled={filtered || busy || (page - 1) * pageSize + index >= total - 1}
+                              onClick={() => move(index, 1)}
+                            />
                           </span>
                         </td>
                       ) : null}
@@ -516,7 +553,7 @@ function Control({ field, id, value, error, lists, onChange }: ControlProps) {
     case "image":
       return <ImageField value={(value as never) ?? null} onChange={onChange} />;
     case "gallery":
-      return <GalleryField value={Array.isArray(value) ? (value as never) : []} onChange={onChange} />;
+      return <GalleryField value={Array.isArray(value) ? (value as never) : []} onChange={onChange} max={field.maxItems} whole={field.uncropped} />;
     case "richtext":
       return <RichTextEditor value={value as never} onChange={onChange} invalid={invalid} />;
     default: {
@@ -563,11 +600,25 @@ function FormField({ field, values, errors, lists, onChange }: { field: FieldDef
 
 /* ------------------------------------------------------------------ editor */
 
+/**
+ * The add / edit screen of one kind of content.
+ *
+ * A form belongs to one item. The screen itself outlives that: moving from one
+ * item to another, or from an item to "Add", only changes the address, and a
+ * screen that was left a moment ago is kept in the page, hidden, and shown again
+ * as it was. So the form inside is started afresh whenever the item changes, and
+ * again after a new item has been saved. Otherwise "Add" would open with the
+ * last item's fields still in it.
+ */
 export function ResourceEditor({ resource }: { resource: ResourceKey }) {
+  const id = useSearchParams().get("id");
+  const [round, setRound] = useState(0);
+  return <EditorForm key={`${resource}:${id ?? "new"}:${round}`} resource={resource} id={id} onCreated={() => setRound((value) => value + 1)} />;
+}
+
+function EditorForm({ resource, id, onCreated }: { resource: ResourceKey; id: string | null; onCreated: () => void }) {
   const config: ResourceConfig = RESOURCES[resource];
   const router = useRouter();
-  const params = useSearchParams();
-  const id = params.get("id");
   const feedback = useFeedback();
   const categories = useOptionLists(usesCategories(config));
   const suggested = config.sections.flatMap((section) => section.fields).find((field) => field.suggest)?.name ?? "";
@@ -629,10 +680,13 @@ export function ResourceEditor({ resource }: { resource: ResourceKey }) {
     const next = { ...values, ...extra };
     try {
       const result = id ? await api.patch<Row>(`/api/admin/${config.key}/${id}`, payload(next)) : await api.post<Row>(`/api/admin/${config.key}`, payload(next));
+      // A saved form has nothing more to ask: back to the list it came from, where the item now shows.
       setValues(result.data);
       setSaved(JSON.stringify(result.data));
       feedback.success(result.data.status === "published" ? "Saved. The website is up to date." : config.hasStatus ? "Saved as a draft." : "Saved.");
-      if (!id) router.replace(`${config.path}/edit?id=${result.data.id}`);
+      router.push(config.path);
+      // the "Add" form starts afresh, so the next item does not open with this one's fields in it
+      if (!id) onCreated();
     } catch (failure) {
       if (failure instanceof ApiError && Object.keys(failure.fields).length) {
         setErrors(failure.fields);

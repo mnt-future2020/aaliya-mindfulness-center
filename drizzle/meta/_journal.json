@@ -22,6 +22,20 @@
       "when": 1796278919053,
       "tag": "0002_youtube_only",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796796362607,
+      "tag": "0003_post_gallery",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796800329246,
+      "tag": "0004_video_source_ratio",
+      "breakpoints": true
     }
   ]
 }

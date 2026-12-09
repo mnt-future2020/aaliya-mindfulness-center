@@ -304,8 +304,14 @@ export function EnquiriesPage() {
       api
         .get<Enquiry[]>(`/api/admin/enquiries?${query}`, controller.signal)
         .then((result) => {
+          const count = Number(result.meta.total ?? 0);
+          // the last enquiry on the last page was deleted: step back to the page that is now last
+          if (!result.data.length && count > 0 && page > 1) {
+            setPage(Math.ceil(count / 20));
+            return;
+          }
           setRows(result.data);
-          setTotal(Number(result.meta.total ?? 0));
+          setTotal(count);
           setError("");
         })
         .catch((failure) => {
@@ -490,6 +496,8 @@ export function EnquiryPage() {
       apply(result.data);
       feedback.success("Saved.");
       announce();
+      // saved: back to the list of enquiries, as every other form goes back to its list
+      router.push("/admin/enquiries");
     } catch (failure) {
       feedback.error(messageOf(failure));
     } finally {

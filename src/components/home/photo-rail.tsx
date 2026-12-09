@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, ViewTransition, type CSSProperties } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -11,6 +10,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { FramedPicture, isTallFor } from "@/components/ui/framed-picture";
 import { ArrowUpRight } from "@/components/ui/icons";
 import { SampleTag } from "@/components/ui/sample-tag";
 
@@ -24,12 +24,15 @@ type Frame = {
   lift: number;
 };
 
+/** The plain frame: a rectangle with soft corners. */
+const PLAIN = "rounded-[1.5rem]";
+
 // Frames alternate in proportion and height so the row reads as a gallery wall, not a carousel.
 const FRAMES: Frame[] = [
   { vw: [72, 44, 27], aspect: 4 / 5, shape: "rounded-t-[999px]", lift: 0 },
-  { vw: [78, 52, 36], aspect: 4 / 3, shape: "rounded-[1.5rem]", lift: 0.2 },
+  { vw: [78, 52, 36], aspect: 4 / 3, shape: PLAIN, lift: 0.2 },
   { vw: [72, 44, 25], aspect: 3 / 4, shape: "shape-leaf", lift: 0.07 },
-  { vw: [78, 52, 33], aspect: 5 / 4, shape: "rounded-[1.5rem]", lift: 0.26 },
+  { vw: [78, 52, 33], aspect: 5 / 4, shape: PLAIN, lift: 0.26 },
 ];
 
 /** One picture in the row, with its caption and where it leads. */
@@ -169,15 +172,9 @@ export function PhotoRail({ index, eyebrow, heading, action, items, closing, cur
           >
             {items.map((item, position) => {
               const frame = FRAMES[position % FRAMES.length];
-              const picture = (
-                <Image
-                  src={item.cover.src}
-                  alt={item.cover.alt}
-                  fill
-                  sizes={coverSizes(frame, item.cover)}
-                  className="object-cover transition-transform duration-[1400ms] ease-out-expo group-hover:scale-[1.06]"
-                />
-              );
+              // A cover much taller than its frame is shown whole, and then in a plain frame: an arch or a leaf
+              // takes the corners too, so those frames give way sooner.
+              const whole = isTallFor(item.cover, frame.aspect, frame.shape === PLAIN ? undefined : 0.1);
               return (
                 <Link
                   key={item.slug}
@@ -195,9 +192,9 @@ export function PhotoRail({ index, eyebrow, heading, action, items, closing, cur
                   }
                 >
                   {/* Pinned: the frame's own proportion, or shorter where the screen is. The photograph
-                      covers the frame either way, so it is cropped, never stretched. */}
+                      covers the frame either way, so it is cropped, never stretched; a much taller one is shown whole. */}
                   <div
-                    className={cn("relative overflow-hidden bg-emerald-100", frame.shape)}
+                    className={cn("relative overflow-hidden bg-emerald-100", whole ? PLAIN : frame.shape)}
                     style={
                       pinned
                         ? {
@@ -206,13 +203,14 @@ export function PhotoRail({ index, eyebrow, heading, action, items, closing, cur
                         : { aspectRatio: frame.aspect }
                     }
                   >
-                    {item.transition ? (
-                      <ViewTransition name={item.transition} share="morph" default="none">
-                        {picture}
-                      </ViewTransition>
-                    ) : (
-                      picture
-                    )}
+                    <FramedPicture
+                      image={item.cover}
+                      frame={frame.aspect}
+                      sizes={coverSizes(frame, item.cover)}
+                      transition={item.transition}
+                      hover
+                      whole={whole}
+                    />
                   </div>
                   <div className="mt-4 flex items-start justify-between gap-4">
                     <div>

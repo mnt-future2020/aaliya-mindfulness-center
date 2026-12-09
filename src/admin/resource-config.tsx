@@ -37,6 +37,10 @@ export type FieldDef = {
   showIf?: (values: Row) => boolean;
   /** For a text field: offer the values other items already hold in it, so one name is not spelled two ways. */
   suggest?: boolean;
+  /** For a gallery: how many pictures it may hold. */
+  maxItems?: number;
+  /** For a gallery: the website shows these pictures whole, so the form previews them whole too. */
+  uncropped?: boolean;
 };
 
 export type Section = { title: string; description?: string; fields: FieldDef[]; aside?: boolean; notice?: ReactNode };
@@ -269,12 +273,15 @@ const galleryPhotos: ResourceConfig = {
   ],
 };
 
+/** The sites a gallery video can be played from, as named in the list. */
+const VIDEO_SITES: Record<string, string> = { youtube: "YouTube", instagram: "Instagram", facebook: "Facebook" };
+
 const videos: ResourceConfig = {
   key: "videos",
   path: "/admin/gallery/videos",
   singular: "video",
   plural: "Gallery videos",
-  description: "The Videos section of the Gallery page: talks and guided practices. Each video is a YouTube link.",
+  description: "The Videos section of the Gallery page: talks and guided practices. Each video is a YouTube, Instagram or Facebook link.",
   icon: "video",
   titleField: "title",
   ordered: true,
@@ -282,7 +289,7 @@ const videos: ResourceConfig = {
   hasFeatured: true,
   group: GALLERY_GROUP,
   searchPlaceholder: "Search videos",
-  emptyBody: "Add a video by pasting its YouTube link.",
+  emptyBody: "Add a video by pasting its YouTube, Instagram or Facebook link.",
   publicUrl: () => "/gallery#videos",
   filters: [STATUS_FILTER, FEATURED_FILTER],
   columns: [
@@ -291,7 +298,7 @@ const videos: ResourceConfig = {
       key: "source",
       label: "Source",
       className: "hidden md:table-cell",
-      render: (row) => (row.sourceType === "youtube" ? <Badge tone="grey">YouTube</Badge> : <Badge tone="amber">No video linked</Badge>),
+      render: (row) => (VIDEO_SITES[row.sourceType] ? <Badge tone="grey">{VIDEO_SITES[row.sourceType]}</Badge> : <Badge tone="amber">No video linked</Badge>),
     },
     { key: "duration", label: "Length", className: "hidden lg:table-cell", render: (row) => muted(row.duration) },
   ],
@@ -320,10 +327,10 @@ const videos: ResourceConfig = {
       ],
     },
     {
-      title: "YouTube video",
-      description: "Videos are played from YouTube. Upload the video to YouTube first, then paste its link here.",
+      title: "Video link",
+      description: "Videos are played from YouTube, Instagram or Facebook, inside the website. Post the video there first, then paste its link here. On Instagram and Facebook the video must be public, or visitors cannot play it.",
       fields: [
-        { name: "sourceUrl", label: "YouTube link", type: "text", placeholder: "https://www.youtube.com/watch?v=...", hint: "Leave this empty until the video is on YouTube: the entry then shows its poster only." },
+        { name: "sourceUrl", label: "YouTube, Instagram or Facebook link", type: "text", placeholder: "https://www.youtube.com/watch?v=...", hint: "The link of one video, reel or video post. Leave this empty until the video is posted: the entry then shows its poster only." },
         { name: "duration", label: "Length", type: "text", placeholder: "12:40", hint: "Shown on the video's tile." },
       ],
     },
@@ -363,6 +370,7 @@ const posts: ResourceConfig = {
     excerpt: "",
     content: { type: "doc", content: [{ type: "paragraph" }] },
     cover: null,
+    gallery: [],
     categoryId: null,
     author: "",
     publishedAt: null,
@@ -382,6 +390,11 @@ const posts: ResourceConfig = {
         { name: "excerpt", label: "Short description", type: "textarea", rows: 3, max: 220, hint: "Shown under the title and in the list of articles." },
         { name: "content", label: "Main content", type: "richtext" },
       ],
+    },
+    {
+      title: "Picture gallery",
+      description: "Optional. Up to 3 pictures, shown under the article in this order. A picture of any shape is shown whole on the website: nothing is cropped.",
+      fields: [{ name: "gallery", label: "Pictures", type: "gallery", maxItems: 3, uncropped: true }],
     },
     {
       title: "Publishing",

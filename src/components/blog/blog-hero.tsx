@@ -10,7 +10,6 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   AnimatePresence,
@@ -26,6 +25,7 @@ import type { BookPost } from "@/lib/article-pages";
 import { EASE_OUT } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
+import { FramedPicture } from "@/components/ui/framed-picture";
 import { ArrowRight } from "@/components/ui/icons";
 import { SampleTag } from "@/components/ui/sample-tag";
 
@@ -311,14 +311,12 @@ function Page({ post, first, reading, still, progress, onRead }: PageProps) {
     >
       <motion.div ref={sheet} style={{ y }} className="px-5 pb-16 pt-4">
         <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-emerald-100">
-          <Image
-            src={post.cover.src}
-            alt={post.cover.alt}
-            fill
+          <FramedPicture
+            image={post.cover}
+            frame={16 / 9}
             sizes="(min-width: 1024px) 24rem, 84vw"
             preload={first}
             loading={first ? undefined : "eager"}
-            className="object-cover"
           />
         </div>
         <p className="eyebrow mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-emerald-700">

@@ -2,7 +2,7 @@
  *   GET  /api/admin/media?kind=image&q=&page=   the media library
  *   POST /api/admin/media                        upload one picture (multipart form: file, alt)
  *
- * Pictures only. Videos are YouTube links (Gallery, Videos), never uploaded files.
+ * Pictures only. Videos are YouTube, Instagram or Facebook links (Gallery, Videos), never uploaded files.
  */
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { adminRoute } from "@/server/admin-route";
@@ -26,7 +26,7 @@ export const GET = adminRoute(async ({ request }) => {
     conditions.push(or(ilike(media.originalName, pattern), ilike(media.alt, pattern))!);
   }
   const where = conditions.length ? and(...conditions) : undefined;
-  const pageSize = Math.min(60, Math.max(1, Number(query.get("pageSize")) || 24));
+  const pageSize = Math.min(60, Math.max(1, Number(query.get("pageSize")) || 20));
   const page = Math.max(1, Number(query.get("page")) || 1);
 
   const db = getDb();
@@ -35,7 +35,8 @@ export const GET = adminRoute(async ({ request }) => {
     .select()
     .from(media)
     .where(where)
-    .orderBy(desc(media.createdAt))
+    // the id settles any tie, so a picture can never show on two pages or on none
+    .orderBy(desc(media.createdAt), desc(media.id))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
   const storage = storageMode();
@@ -62,7 +63,7 @@ export const POST = adminRoute(async ({ request, session }) => {
   const alt = typeof form.get("alt") === "string" ? String(form.get("alt")) : "";
 
   if (file.type.startsWith("video/")) {
-    throw invalid("Videos are not uploaded here. Add the video's YouTube link under Gallery, Videos.", { file: "Video files are not accepted." });
+    throw invalid("Videos are not uploaded here. Add the video's YouTube, Instagram or Facebook link under Gallery, Videos.", { file: "Video files are not accepted." });
   }
   const row = await saveImage(file, alt, session.user.id);
   await audit(session.user.id, "uploaded", "media", row.id, row.kind);

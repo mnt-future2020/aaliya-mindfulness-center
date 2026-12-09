@@ -3,6 +3,7 @@
  * These mirror the modules the admin panel will manage in the next phase:
  * services, about, videos, blogs, portfolio, testimonials, SEO and leads.
  */
+import type { VideoEmbed } from "@/lib/video-source";
 
 export type ImageAsset = {
   src: string;
@@ -73,8 +74,10 @@ export type Video = {
   description: string;
   category: string;
   duration: string;
-  /** YouTube video id: videos are always YouTube links. Null until one is added in the admin panel. */
+  /** YouTube video id, when the video is on YouTube. Null otherwise, and until a video is added in the admin panel. */
   youtubeId: string | null;
+  /** How to play the video: videos are links to YouTube, Instagram or Facebook, never files. Absent until one is added. */
+  embed?: VideoEmbed;
   poster: ImageAsset;
   featured?: boolean;
   sample: boolean;
@@ -118,6 +121,8 @@ export type Post = {
   readMinutes: number;
   cover: ImageAsset;
   body: ArticleBlock[];
+  /** Up to three pictures shown under the article, whole and at their own proportions. */
+  gallery?: ImageAsset[];
   featured?: boolean;
   sample: boolean;
   /** Who wrote it. Empty means the center itself. */

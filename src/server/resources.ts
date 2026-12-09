@@ -16,10 +16,11 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { cleanDoc, docText, safeHref, safeImageSrc } from "@/lib/rich-text";
 import { SLUG_PATTERN } from "@/lib/slug";
+import { videoLinkProblem } from "@/lib/video-source";
 import { TAGS } from "./cache-tags";
-import { youtubeId } from "./content/mappers";
 import { getDb, schema } from "./db/client";
 import { invalid } from "./http";
+import { facebookRatio, readVideoLink } from "./video-links";
 
 /* ------------------------------------------------------------------ field schemas */
 
@@ -169,6 +170,9 @@ const galleryImagesResource: Resource = {
 
 /* ------------------------------------------------------------------ videos */
 
+/** The sites a gallery video may be played from. */
+const VIDEO_SOURCES = ["youtube", "instagram", "facebook"];
+
 const videosResource: Resource = {
   key: "videos",
   label: "video",
@@ -180,7 +184,7 @@ const videosResource: Resource = {
     body: longText(10000),
     category: text(80),
     duration: text(12),
-    // a YouTube link, or empty. `source_type` is not taken from the request: it follows from this (see prepare)
+    // a YouTube, Instagram or Facebook link, or empty. `source_type` is not taken from the request: it follows from this (see prepare)
     sourceUrl: text(2048),
     poster: imageSchema,
     isFeatured: z.boolean(),
@@ -216,18 +220,33 @@ const videosResource: Resource = {
   ordered: true,
   tags: [TAGS.videos],
   title: (row) => row.title,
-  prepare(change, next, existing) {
-    // Videos are YouTube links only: nothing is uploaded, and no other site is embedded.
-    // An entry kept from before that rule (a Vimeo link or an uploaded file) loses its
-    // source the next time it is saved, unless a YouTube link is given in the same request.
+  async prepare(change, next, existing) {
+    // A video is a link to YouTube, Instagram or Facebook: nothing is uploaded, and no
+    // other site is embedded. An entry kept from before that rule (a Vimeo link or an
+    // uploaded file) loses its source the next time it is saved, unless one of those
+    // links is given in the same request.
     const kept = existing && change.sourceUrl === undefined;
-    const url = kept && existing.sourceType !== "youtube" ? "" : String(next.sourceUrl ?? "").trim();
-    if (url && !youtubeId(url)) {
-      throw invalid("Please check the video link.", { sourceUrl: "This is not a YouTube link. Paste the address of the video from YouTube." });
+    const known = existing && VIDEO_SOURCES.includes(existing.sourceType);
+    let url = kept && !known ? "" : String(next.sourceUrl ?? "").trim();
+    let sourceType = "none";
+    let ratio: number | null = null;
+    if (url) {
+      // a short share link is followed to its video; a link already stored is in its plain form and needs no request
+      const link = await readVideoLink(url);
+      if (!link.ok) throw invalid("Please check the video link.", { sourceUrl: videoLinkProblem(link) });
+      sourceType = link.provider;
+      // Instagram and Facebook links are kept in their plain form, without the codes that say who shared them
+      if (link.provider !== "youtube") url = link.url;
+      if (link.provider === "facebook") {
+        const changed = !existing || existing.sourceUrl !== url;
+        ratio = changed ? null : (existing.sourceRatio ?? null);
+        // the shape is looked up when the link is new, and again on a save of the form while it is still unknown
+        if (changed || (ratio === null && !kept)) ratio = await facebookRatio(url);
+      }
     }
-    const sourceType = url ? "youtube" : "none";
     if (!existing || existing.sourceType !== sourceType) change.sourceType = sourceType;
     if (!existing || existing.sourceUrl !== url) change.sourceUrl = url;
+    if (!existing || (existing.sourceRatio ?? null) !== ratio) change.sourceRatio = ratio;
     if (next.status === "published" && !next.publishedAt) change.publishedAt = new Date();
   },
 };
@@ -254,6 +273,9 @@ const categoriesResource: Resource = {
   listExtras: { postCount: sql<number>`(select count(*)::int from posts where posts.category_id = ${postCategories.id})` },
 };
 
+/** How many pictures an article's gallery may hold. The admin form offers the same number. */
+const POST_GALLERY_MAX = 3;
+
 const postsResource: Resource = {
   key: "posts",
   label: "article",
@@ -264,6 +286,7 @@ const postsResource: Resource = {
     excerpt: text(400),
     content: z.unknown().transform((value) => cleanDoc(value)),
     cover: imageSchema,
+    gallery: z.array(imageSchema.unwrap()).max(POST_GALLERY_MAX, `An article can have at most ${POST_GALLERY_MAX} gallery pictures.`),
     categoryId: z.union([z.uuid(), z.null()]),
     author: text(80),
     publishedAt: dateTimeSchema,
@@ -279,6 +302,7 @@ const postsResource: Resource = {
     excerpt: "",
     content: { type: "doc", content: [{ type: "paragraph" }] },
     cover: null,
+    gallery: [],
     categoryId: null,
     author: "",
     publishedAt: null,

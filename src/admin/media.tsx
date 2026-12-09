@@ -4,7 +4,7 @@
  * Pictures in the admin panel: uploading, the library, the picker that every
  * image field opens, and the Media library page.
  *
- * Only pictures are uploaded. A video is a YouTube link (Gallery, Videos).
+ * Only pictures are uploaded. A video is a YouTube, Instagram or Facebook link (Gallery, Videos).
  */
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
@@ -67,7 +67,7 @@ async function shrink(file: File, limit: number): Promise<File> {
 }
 
 export async function uploadImage(file: File, alt = "", limit = 4 * 1024 * 1024): Promise<MediaItem> {
-  if (file.type.startsWith("video/")) throw new ApiError(422, "invalid", "Videos are not uploaded here. Add the video's YouTube link under Gallery, Videos.");
+  if (file.type.startsWith("video/")) throw new ApiError(422, "invalid", "Videos are not uploaded here. Add the video's YouTube, Instagram or Facebook link under Gallery, Videos.");
   if (!IMAGE_TYPES.includes(file.type)) throw new ApiError(422, "invalid", "Upload a JPG, PNG or WebP image.");
   const ready = await shrink(file, limit);
   const form = new FormData();
@@ -138,8 +138,14 @@ function useLibrary(kind: "image" | "all", pageSize: number, enabled = true) {
       api
         .get<MediaItem[]>(`/api/admin/media?${kind === "image" ? "kind=image&" : ""}page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(search)}`, controller.signal)
         .then((result) => {
+          const count = Number(result.meta.total ?? 0);
+          // the last picture on the last page was deleted: step back to the page that is now last
+          if (!result.data.length && count > 0 && page > 1) {
+            setPage(Math.ceil(count / pageSize));
+            return;
+          }
           setItems(result.data);
-          setTotal(Number(result.meta.total ?? 0));
+          setTotal(count);
           if (typeof result.meta.imageLimit === "number") setLimit(result.meta.imageLimit);
           setToMove(Number(result.meta.toMove ?? 0));
           setError("");
@@ -272,7 +278,7 @@ export function ImageField({ value, onChange, aspect = "aspect-[16/10]" }: { val
 }
 
 /** Several pictures, in an order the administrator sets. */
-export function GalleryField({ value, onChange, max = 24 }: { value: ImageAsset[]; onChange: (value: ImageAsset[]) => void; max?: number }) {
+export function GalleryField({ value, onChange, max = 24, whole = false }: { value: ImageAsset[]; onChange: (value: ImageAsset[]) => void; max?: number; /** Preview each picture whole, as the website will show it. */ whole?: boolean }) {
   const [open, setOpen] = useState(false);
   const move = (index: number, by: number) => {
     const next = [...value];
@@ -287,7 +293,7 @@ export function GalleryField({ value, onChange, max = 24 }: { value: ImageAsset[
           {value.map((image, index) => (
             <li key={`${image.src}-${index}`} className="overflow-hidden rounded-xl border border-ink/10 bg-white">
               <div className="relative aspect-[4/3] bg-mist">
-                <Image src={image.src} alt={image.alt} fill sizes="220px" className="object-cover" />
+                <Image src={image.src} alt={image.alt} fill sizes="220px" className={whole ? "object-contain" : "object-cover"} />
               </div>
               <div className="p-2">
                 <Input
@@ -311,11 +317,23 @@ export function GalleryField({ value, onChange, max = 24 }: { value: ImageAsset[
         </ul>
       ) : null}
       {value.length < max ? (
-        <Button size="sm" icon="plus" className={value.length ? "mt-3" : undefined} onClick={() => setOpen(true)}>
-          Add a picture
-        </Button>
+        <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", value.length ? "mt-3" : undefined)}>
+          <Button size="sm" icon="plus" onClick={() => setOpen(true)}>
+            Add a picture
+          </Button>
+          {max <= 6 ? (
+            <span className="text-[0.8rem] text-ink-mute">
+              {value.length} of {max} added
+            </span>
+          ) : null}
+        </div>
+      ) : max <= 6 ? (
+        <p className="mt-3 text-[0.8rem] text-ink-mute">
+          {max} of {max} added. Remove one to add another.
+        </p>
       ) : null}
-      <MediaPicker open={open} onClose={() => setOpen(false)} onPick={(asset) => onChange([...value, asset])} />
+      {/* a picture only joins while there is room: the limit holds even if the dialog is left open */}
+      <MediaPicker open={open} onClose={() => setOpen(false)} onPick={(asset) => (value.length < max ? onChange([...value, asset]) : undefined)} />
     </div>
   );
 }
@@ -324,7 +342,7 @@ export function GalleryField({ value, onChange, max = 24 }: { value: ImageAsset[
 
 export function MediaLibraryPage() {
   const feedback = useFeedback();
-  const library = useLibrary("all", 24);
+  const library = useLibrary("all", 20);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<MediaItem | null>(null);
   const [alt, setAlt] = useState("");
@@ -415,7 +433,7 @@ export function MediaLibraryPage() {
 
   return (
     <>
-      <PageHeader title="Media library" description="Every picture uploaded to the website. Pictures added here can be chosen from any picture field. Videos are not uploaded: they are added as YouTube links under Gallery." crumbs={[{ label: "Media library" }]} />
+      <PageHeader title="Media library" description="Every picture uploaded to the website. Pictures added here can be chosen from any picture field. Videos are not uploaded: they are added as YouTube, Instagram or Facebook links under Gallery." crumbs={[{ label: "Media library" }]} />
       {moving || library.toMove > 0 ? (
         <div className="mb-5">
           <Notice
@@ -476,7 +494,7 @@ export function MediaLibraryPage() {
         ) : library.items.length === 0 ? (
           <EmptyState icon="image" title={library.search ? "Nothing matches" : "No pictures yet"} body={library.search ? "Try a different word." : "Upload pictures above and they will appear here."} />
         ) : (
-          <ul className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <ul className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 xl:grid-cols-5">
             {library.items.map((item) => (
               <li key={item.id}>
                 <button
@@ -502,7 +520,7 @@ export function MediaLibraryPage() {
             ))}
           </ul>
         )}
-        <Pagination page={library.page} pageSize={24} total={library.total} onPage={library.setPage} />
+        <Pagination page={library.page} pageSize={20} total={library.total} onPage={library.setPage} />
       </Card>
 
       <Modal
@@ -537,7 +555,7 @@ export function MediaLibraryPage() {
                 <div className="grid aspect-video place-items-center p-5 text-center">
                   <div>
                     <Icon name="video" className="mx-auto size-9 text-emerald-700" />
-                    <p className="mt-3 text-[0.86rem] leading-relaxed text-ink-soft">An uploaded video file. Videos are YouTube links now, so the website does not use this file. You can delete it.</p>
+                    <p className="mt-3 text-[0.86rem] leading-relaxed text-ink-soft">An uploaded video file. Videos are links to YouTube, Instagram or Facebook now, so the website does not use this file. You can delete it.</p>
                   </div>
                 </div>
               )}

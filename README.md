@@ -8,7 +8,7 @@ The website of Aaliya Mindfulness Center, Madurai, with the database, API and ad
 - Tailwind CSS 4, with design tokens in `src/app/globals.css`
 - Motion (`motion/react`) for scroll and interaction animation, Lenis for smooth scrolling
 - Postgres with Drizzle ORM; migrations in `drizzle/`
-- Cloudinary for uploaded pictures in production, local disk in development. Videos are YouTube links and are never uploaded
+- Cloudinary for uploaded pictures in production, local disk in development. Videos are YouTube, Instagram or Facebook links and are never uploaded
 - zod for request validation, nodemailer for email, sharp for image processing, Tiptap for the article editor
 
 > This Next.js version differs from older releases. Read `AGENTS.md` and the bundled docs in `node_modules/next/dist/docs/` before changing framework-level code.
@@ -90,8 +90,8 @@ Uploaded pictures are kept in Cloudinary, so they do not live on the server and 
 | Dashboard | Counts and recent enquiries, read from the database; notices about anything unfinished |
 | Enquiries | Requests from the contact form: search, filter by status and date, status, private notes |
 | Services, Portfolio | Create, edit, order, publish or hide, delete |
-| Gallery | One entry with a tab for each section of the Gallery page. Photos: add one or drop many at once, caption, album, order, publish or hide. Videos: a YouTube link each (no file upload), topic, featured |
-| Blog articles, Blog categories | Rich-text articles with drafts, scheduling, categories and per-article SEO |
+| Gallery | One entry with a tab for each section of the Gallery page. Photos: add one or drop many at once, caption, album, order, publish or hide. Videos: a YouTube, Instagram or Facebook link each (no file upload), played inside the website in that site's own player, topic, featured |
+| Blog articles, Blog categories | Rich-text articles with drafts, scheduling, categories and per-article SEO. An article can carry a gallery of up to 3 pictures, shown whole (never cropped) under its text |
 | Testimonials | Published only when the person's permission is confirmed |
 | About page, Home page | The text of the About page and of the home page sections |
 | Media library | Uploaded pictures, with where each one is used |

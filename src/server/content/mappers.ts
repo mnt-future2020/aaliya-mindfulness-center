@@ -5,6 +5,7 @@
  */
 import { images } from "@/content/images";
 import { docToBlocks, readingMinutes } from "@/lib/rich-text";
+import { videoEmbed, youtubeId } from "@/lib/video-source";
 import type { GalleryImage, ImageAsset, PortfolioEntry, Post, Service, Testimonial, Video } from "@/types/content";
 import type { schema } from "../db/client";
 
@@ -30,14 +31,6 @@ export function paragraphs(text: string): string[] {
     .filter(Boolean);
 }
 
-/** The id of a YouTube video from any of its usual addresses, or from the bare id. */
-export function youtubeId(input: string): string | null {
-  const value = input.trim();
-  if (/^[\w-]{11}$/.test(value)) return value;
-  const match = value.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/i);
-  return match ? match[1] : null;
-}
-
 export function toService(row: Row<"services">, position: number): Service {
   const seo = { title: row.seoTitle || undefined, description: row.seoDescription || undefined };
   return {
@@ -54,6 +47,7 @@ export function toService(row: Row<"services">, position: number): Service {
 }
 
 export function toVideo(row: Row<"videos">): Video {
+  const embed = row.sourceType === "none" ? null : videoEmbed(row.sourceUrl, row.sourceRatio);
   return {
     id: row.slug,
     title: row.title,
@@ -61,6 +55,7 @@ export function toVideo(row: Row<"videos">): Video {
     category: row.category,
     duration: row.duration,
     youtubeId: row.sourceType === "youtube" ? youtubeId(row.sourceUrl) : null,
+    ...(embed ? { embed } : {}),
     poster: row.poster ?? PLACEHOLDER_IMAGE,
     featured: row.isFeatured || undefined,
     sample: row.sample,
@@ -88,6 +83,7 @@ export function toPost(row: Row<"posts">, category: string | null): Post {
     readMinutes: row.readMinutes > 0 ? row.readMinutes : readingMinutes(row.content),
     cover: row.cover ?? PLACEHOLDER_IMAGE,
     body: docToBlocks(row.content),
+    ...(row.gallery?.length ? { gallery: row.gallery } : {}),
     featured: row.isFeatured || undefined,
     sample: row.sample,
     author: row.author || undefined,
